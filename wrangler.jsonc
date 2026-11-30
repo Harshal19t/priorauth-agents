@@ -1,0 +1,15 @@
+/**
+ * Wrangler configuration. Docs: https://developers.cloudflare.com/workers/wrangler/configuration/
+ */
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "priorauth-agents",
+	"main": "src/entry.py",
+	"compatibility_date": "2026-11-27",
+	"compatibility_flags": [
+		"python_workers"
+	],
+	"observability": {
+		"enabled": true
+	}
+}
