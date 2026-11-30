@@ -6,14 +6,6 @@ approve before anything is "submitted" to a simulated payer.
 
 **Synthetic data only. Not medical advice. Not a certified or HIPAA-compliant product.**
 
-## Status
-
-Work in progress (Day 2 of 14). See `docs/adr/` for the design decisions so far.
-
-| Done | Next |
-| --- | --- |
-| Worker with `/health`, Pydantic schemas, schema tests | `Llm` interface, offline model, Intake and Coding agents |
-
 ## Run it
 
 Requires [uv](https://docs.astral.sh/uv/) and Node.js (for Wrangler).
