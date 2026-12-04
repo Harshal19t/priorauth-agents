@@ -37,6 +37,7 @@ def main() -> int:
           f"outcome {summary['outcome_pass_rate']:.0%}")
 
     out = ROOT / "evals" / "results" / "offline.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
     payload = {
         "llm": "offline",
         "summary": summary,
