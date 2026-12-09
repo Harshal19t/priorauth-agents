@@ -19,7 +19,7 @@ from priorauth.d1 import D1Db
 from priorauth.heuristics import OfflineLlm
 from priorauth.schemas import Referral
 from priorauth.sqlstore import SqlCaseStore
-from priorauth.workflow import expire_if_waiting, run_until_approval
+from priorauth.workflow import expire_if_waiting, run_post_approval, run_until_approval
 
 APPROVAL_EVENT = "approval-received"
 APPROVAL_TIMEOUT = "24 hours"
@@ -106,4 +106,16 @@ class CaseWorkflow(WorkflowEntrypoint):
             case = await expire_if_waiting(store, case_id)
             return {"state": case.state.value}
 
-        return await settle()
+        settled = await settle()
+        if settled["state"] != "APPROVED":
+            return settled  # rejected, expired, or failed: nothing more to do
+
+        @step.do("payer-and-appeal")
+        async def payer_and_appeal() -> dict[str, str]:
+            # Simulated payer, then an appeal draft if it has grounds. Safe to retry.
+            case = await run_post_approval(
+                store, OfflineLlm(), case_id, referral, strict_payer=bool(params.get("strict_payer", False))
+            )
+            return {"state": case.state.value}
+
+        return await payer_and_appeal()

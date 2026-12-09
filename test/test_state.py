@@ -26,6 +26,34 @@ def test_happy_path_walks_every_state_in_order() -> None:
         assert state == expected
 
 
+POST_APPROVAL_PATHS = [
+    ([Event.PAYER_APPROVED], State.PAYER_APPROVED),
+    ([Event.PAYER_DENIED, Event.APPEAL_DRAFTED], State.APPEAL_DRAFTED),
+    ([Event.PAYER_DENIED, Event.APPEAL_NOT_POSSIBLE], State.DENIED_NO_APPEAL),
+]
+
+
+@pytest.mark.parametrize(("events", "final"), POST_APPROVAL_PATHS)
+def test_after_approval_the_payer_answers_and_an_appeal_may_follow(
+    events: list[Event], final: State
+) -> None:
+    state = State.APPROVED
+    for event in events:
+        state = transition(state, event)
+    assert state == final and is_terminal(state)
+
+
+def test_approval_alone_is_not_the_end() -> None:
+    assert not is_terminal(State.APPROVED)
+
+
+def test_an_appeal_cannot_skip_the_payer_denial() -> None:
+    with pytest.raises(IllegalTransition):
+        transition(State.APPROVED, Event.APPEAL_DRAFTED)
+    with pytest.raises(IllegalTransition):
+        transition(State.PAYER_APPROVED, Event.APPEAL_DRAFTED)
+
+
 def test_reviewer_can_reject() -> None:
     assert transition(State.AWAITING_APPROVAL, Event.REVIEWER_REJECTED) == State.REJECTED
 

@@ -50,6 +50,15 @@ async def test_create_case_starts_the_workflow() -> None:
     assert saved is not None and saved.state == State.RECEIVED
 
 
+async def test_strict_payer_switch_reaches_the_workflow_and_defaults_to_off() -> None:
+    store, rec = InMemoryStore(), Recorder()
+    await create_case(store, rec.start, GOOD, new_id=lambda: "a" * 12)
+    await create_case(store, rec.start, {**GOOD, "strict_payer": True}, new_id=lambda: "b" * 12)
+    assert [c[1]["strict_payer"] for c in rec.calls] == [False, True]
+    bad = await create_case(store, rec.start, {**GOOD, "strict_payer": "yes"})
+    assert bad.status == 422
+
+
 @pytest.mark.parametrize(
     "payload",
     [

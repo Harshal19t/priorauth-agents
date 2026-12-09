@@ -13,7 +13,11 @@ class State(StrEnum):
     CODED = "CODED"
     POLICY_CHECKED = "POLICY_CHECKED"
     AWAITING_APPROVAL = "AWAITING_APPROVAL"
-    APPROVED = "APPROVED"
+    APPROVED = "APPROVED"  # a person approved submission; the payer has not answered yet
+    PAYER_APPROVED = "PAYER_APPROVED"  # the payer approved: finished
+    PAYER_DENIED = "PAYER_DENIED"  # the payer denied; deciding whether an appeal has grounds
+    APPEAL_DRAFTED = "APPEAL_DRAFTED"  # a checked letter waits for a person to review it
+    DENIED_NO_APPEAL = "DENIED_NO_APPEAL"  # denied, no grounds: a person gathers information
     REJECTED = "REJECTED"
     EXPIRED = "EXPIRED"  # nobody answered in time
     FAILED = "FAILED"  # a step failed closed; a person must look
@@ -27,10 +31,23 @@ class Event(StrEnum):
     REVIEWER_APPROVED = "REVIEWER_APPROVED"
     REVIEWER_REJECTED = "REVIEWER_REJECTED"
     TIMED_OUT = "TIMED_OUT"
+    PAYER_APPROVED = "PAYER_APPROVED"
+    PAYER_DENIED = "PAYER_DENIED"
+    APPEAL_DRAFTED = "APPEAL_DRAFTED"
+    APPEAL_NOT_POSSIBLE = "APPEAL_NOT_POSSIBLE"
     STEP_FAILED = "STEP_FAILED"
 
 
-TERMINAL = frozenset({State.APPROVED, State.REJECTED, State.EXPIRED, State.FAILED})
+TERMINAL = frozenset(
+    {
+        State.PAYER_APPROVED,
+        State.APPEAL_DRAFTED,
+        State.DENIED_NO_APPEAL,
+        State.REJECTED,
+        State.EXPIRED,
+        State.FAILED,
+    }
+)
 
 # (current state, event) -> next state. Anything not listed is illegal.
 _TRANSITIONS: dict[tuple[State, Event], State] = {
@@ -41,6 +58,10 @@ _TRANSITIONS: dict[tuple[State, Event], State] = {
     (State.AWAITING_APPROVAL, Event.REVIEWER_APPROVED): State.APPROVED,
     (State.AWAITING_APPROVAL, Event.REVIEWER_REJECTED): State.REJECTED,
     (State.AWAITING_APPROVAL, Event.TIMED_OUT): State.EXPIRED,
+    (State.APPROVED, Event.PAYER_APPROVED): State.PAYER_APPROVED,
+    (State.APPROVED, Event.PAYER_DENIED): State.PAYER_DENIED,
+    (State.PAYER_DENIED, Event.APPEAL_DRAFTED): State.APPEAL_DRAFTED,
+    (State.PAYER_DENIED, Event.APPEAL_NOT_POSSIBLE): State.DENIED_NO_APPEAL,
 }
 # A failure can happen at any point until the case is finished.
 for _state in State:

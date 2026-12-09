@@ -33,6 +33,8 @@ class CreateCaseRequest(BaseModel):
     requested_service: str = Field(min_length=1, max_length=100)
     clinical_notes: str = Field(min_length=1, max_length=5000)
     payer: str = Field(default="TestPayer", max_length=100)
+    # Simulation switch: makes the fake payer strict, so the appeal path can be exercised.
+    strict_payer: StrictBool = False
 
 
 class DecisionRequest(BaseModel):
@@ -75,7 +77,14 @@ async def create_case(
         clinical_notes=req.clinical_notes,
     )
     try:
-        await start_workflow(case_id, {"case_id": case_id, "referral": referral.model_dump()})
+        await start_workflow(
+            case_id,
+            {
+                "case_id": case_id,
+                "referral": referral.model_dump(),
+                "strict_payer": req.strict_payer,
+            },
+        )
     except Exception:  # noqa: BLE001 - any failure to start must be recorded, not hidden
         await store.apply(
             case_id, Event.STEP_FAILED, actor=SYSTEM, detail="processing did not start"

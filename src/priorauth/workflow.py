@@ -9,9 +9,19 @@ after a crash resumes where it stopped and never repeats a finished step
 """
 
 from priorauth.agents import run_coding, run_intake
+from priorauth.appeal import run_appeal
 from priorauth.llm import Llm, StepError
+from priorauth.packet import build_packet
+from priorauth.payer import review
 from priorauth.policy import evaluate_policy
-from priorauth.schemas import CodingResult, IntakeResult, Referral
+from priorauth.schemas import (
+    CodingResult,
+    IntakeResult,
+    Packet,
+    PayerDecision,
+    PolicyResult,
+    Referral,
+)
 from priorauth.state import Event, State
 from priorauth.store import Case, CaseNotFound, CaseStore
 
@@ -100,3 +110,67 @@ async def expire_if_waiting(store: CaseStore, case_id: str) -> Case:
     if case.state != State.AWAITING_APPROVAL:
         return case
     return await store.apply(case_id, Event.TIMED_OUT, actor=SYSTEM, detail="no decision in time")
+
+
+async def run_post_approval(
+    store: CaseStore, llm: Llm, case_id: str, referral: Referral, strict_payer: bool = False
+) -> Case:
+    """After a person approved submission: payer review, then an appeal if it has grounds.
+
+    Like run_until_approval it looks at the saved state first, so running it
+    again after a crash resumes and never repeats a finished step. The packet
+    and the payer's answer are saved, so a retry reuses them. strict_payer only
+    configures the simulated payer.
+    """
+    case = await store.get(case_id)
+    if case is None:
+        raise CaseNotFound(case_id)
+
+    try:
+        if case.state == State.APPROVED:
+            packet = build_packet(
+                referral,
+                IntakeResult.model_validate(case.data["intake"]),
+                CodingResult.model_validate(case.data["coding"]),
+                PolicyResult.model_validate(case.data["policy"]),
+                reviewer=str(case.data["reviewer"]),
+            )
+            answer = review(packet, requires_pt=strict_payer)
+            case = await store.apply(
+                case_id,
+                Event.PAYER_APPROVED if answer.status == "approved" else Event.PAYER_DENIED,
+                actor=SYSTEM,
+                detail=answer.reason_code,
+                data={"packet": packet.model_dump(), "payer": answer.model_dump()},
+            )
+
+        if case.state == State.PAYER_DENIED:
+            packet = Packet.model_validate(case.data["packet"])
+            denial = PayerDecision.model_validate(case.data["payer"])
+            outcome = await run_appeal(llm, packet, denial)
+            if outcome.draft is not None:
+                case = await store.apply(
+                    case_id,
+                    Event.APPEAL_DRAFTED,
+                    actor=SYSTEM,
+                    detail=outcome.reason,
+                    data={
+                        "appeal": {
+                            "kind": "drafted",
+                            "letter": outcome.draft.letter,
+                            "cited_criteria": outcome.draft.cited_criteria,
+                            "needs": "human review before sending",
+                        }
+                    },
+                )
+            else:
+                case = await store.apply(
+                    case_id,
+                    Event.APPEAL_NOT_POSSIBLE,
+                    actor=SYSTEM,
+                    detail=outcome.reason,
+                    data={"appeal": {"kind": outcome.kind, "reason": outcome.reason}},
+                )
+    except StepError as err:
+        return await _fail(store, case_id, err)
+    return case

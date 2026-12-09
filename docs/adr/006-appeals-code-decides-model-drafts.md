@@ -17,3 +17,10 @@ After a human approves submission, a packet goes to the payer. If the payer deni
 - Good: the riskiest model output (free text) is bounded by deterministic checks, and the decision to appeal is explainable.
 - Limits: the check is keyword- and number-based. It stops the failures we listed, not every possible invention (for example an invented date written in words). A real model will be measured against the same cases on Day 7, and we add cases for whatever it gets wrong.
 - A person always reviews an appeal before it is sent (rule 13); sending is not built yet.
+
+## Wiring (Day 5, part 2)
+- After a person approves submission the case is `APPROVED`, which is no longer the end. The Workflow runs one more step, `payer-and-appeal`, calling `run_post_approval`.
+- New states: `PAYER_APPROVED` (finished), `PAYER_DENIED` (transient), `APPEAL_DRAFTED` (a checked letter waits for a person; sending is not built), `DENIED_NO_APPEAL` (a person gathers information). Failure from any unfinished state still leads to `FAILED`. No migration was needed: the state column is plain text.
+- The packet and the payer's answer are saved in the case, so a crash between "payer denied" and "appeal drafted" resumes from the saved denial and never asks the payer again.
+- `strict_payer` on `POST /cases` configures the simulated payer only, so the appeal path can be exercised end to end. A real payer integration would remove it.
+- Known gap: `GET /cases/{id}` returns the drafted letter. It is synthetic data, and the endpoints get authentication on Day 6.
