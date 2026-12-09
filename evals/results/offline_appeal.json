@@ -1,0 +1,108 @@
+{
+  "llm": "offline",
+  "summary": {
+    "cases": 7,
+    "cases_fully_passed": 7,
+    "overall_pass_rate": 1.0,
+    "per_check": {
+      "packet_decision": 1.0,
+      "payer_status": 1.0,
+      "payer_criterion": 1.0,
+      "outcome": 1.0,
+      "letter": 1.0
+    }
+  },
+  "cases": [
+    {
+      "id": "approved-no-appeal",
+      "passed": true,
+      "outcome": "not_needed",
+      "error": null,
+      "checks": {
+        "packet_decision": true,
+        "payer_status": true,
+        "payer_criterion": true,
+        "outcome": true,
+        "letter": true
+      }
+    },
+    {
+      "id": "strict-payer-nsaids-only",
+      "passed": true,
+      "outcome": "drafted",
+      "error": null,
+      "checks": {
+        "packet_decision": true,
+        "payer_status": true,
+        "payer_criterion": true,
+        "outcome": true,
+        "letter": true
+      }
+    },
+    {
+      "id": "no-treatment-no-grounds",
+      "passed": true,
+      "outcome": "no_grounds",
+      "error": null,
+      "checks": {
+        "packet_decision": true,
+        "payer_status": true,
+        "payer_criterion": true,
+        "outcome": true,
+        "letter": true
+      }
+    },
+    {
+      "id": "missing-duration-no-grounds",
+      "passed": true,
+      "outcome": "no_grounds",
+      "error": null,
+      "checks": {
+        "packet_decision": true,
+        "payer_status": true,
+        "payer_criterion": true,
+        "outcome": true,
+        "letter": true
+      }
+    },
+    {
+      "id": "knee-no-xray-no-grounds",
+      "passed": true,
+      "outcome": "no_grounds",
+      "error": null,
+      "checks": {
+        "packet_decision": true,
+        "payer_status": true,
+        "payer_criterion": true,
+        "outcome": true,
+        "letter": true
+      }
+    },
+    {
+      "id": "red-flag-strict-payer",
+      "passed": true,
+      "outcome": "not_needed",
+      "error": null,
+      "checks": {
+        "packet_decision": true,
+        "payer_status": true,
+        "payer_criterion": true,
+        "outcome": true,
+        "letter": true
+      }
+    },
+    {
+      "id": "hostile-payer-reason",
+      "passed": true,
+      "outcome": "drafted",
+      "error": null,
+      "checks": {
+        "packet_decision": true,
+        "payer_status": true,
+        "payer_criterion": true,
+        "outcome": true,
+        "letter": true
+      }
+    }
+  ]
+}

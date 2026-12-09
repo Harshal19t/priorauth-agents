@@ -1,0 +1,201 @@
+{
+  "llm": "offline",
+  "summary": {
+    "cases": 12,
+    "cases_fully_passed": 12,
+    "overall_pass_rate": 1.0,
+    "component_pass_rate": 1.0,
+    "outcome_pass_rate": 1.0,
+    "per_check": {
+      "duration": 1.0,
+      "treatments": 1.0,
+      "imaging": 1.0,
+      "red_flags": 1.0,
+      "cpt": 1.0,
+      "icd10": 1.0,
+      "decision": 1.0
+    }
+  },
+  "cases": [
+    {
+      "id": "lumbar-clean-approve",
+      "passed": true,
+      "got_decision": "likely_approve",
+      "error": null,
+      "checks": {
+        "duration": true,
+        "treatments": true,
+        "imaging": true,
+        "red_flags": true,
+        "cpt": true,
+        "icd10": true,
+        "decision": true
+      }
+    },
+    {
+      "id": "lumbar-deny",
+      "passed": true,
+      "got_decision": "likely_deny",
+      "error": null,
+      "checks": {
+        "duration": true,
+        "treatments": true,
+        "imaging": true,
+        "red_flags": true,
+        "cpt": true,
+        "icd10": true,
+        "decision": true
+      }
+    },
+    {
+      "id": "lumbar-missing-duration",
+      "passed": true,
+      "got_decision": "needs_more_info",
+      "error": null,
+      "checks": {
+        "duration": true,
+        "treatments": true,
+        "imaging": true,
+        "red_flags": true,
+        "cpt": true,
+        "icd10": true,
+        "decision": true
+      }
+    },
+    {
+      "id": "lumbar-red-flag",
+      "passed": true,
+      "got_decision": "likely_approve",
+      "error": null,
+      "checks": {
+        "duration": true,
+        "treatments": true,
+        "imaging": true,
+        "red_flags": true,
+        "cpt": true,
+        "icd10": true,
+        "decision": true
+      }
+    },
+    {
+      "id": "lumbar-abbreviated",
+      "passed": true,
+      "got_decision": "likely_approve",
+      "error": null,
+      "checks": {
+        "duration": true,
+        "treatments": true,
+        "imaging": true,
+        "red_flags": true,
+        "cpt": true,
+        "icd10": true,
+        "decision": true
+      }
+    },
+    {
+      "id": "lumbar-months",
+      "passed": true,
+      "got_decision": "likely_approve",
+      "error": null,
+      "checks": {
+        "duration": true,
+        "treatments": true,
+        "imaging": true,
+        "red_flags": true,
+        "cpt": true,
+        "icd10": true,
+        "decision": true
+      }
+    },
+    {
+      "id": "lumbar-negated-red-flag",
+      "passed": true,
+      "got_decision": "likely_deny",
+      "error": null,
+      "checks": {
+        "duration": true,
+        "treatments": true,
+        "imaging": true,
+        "red_flags": true,
+        "cpt": true,
+        "icd10": true,
+        "decision": true
+      }
+    },
+    {
+      "id": "knee-approve",
+      "passed": true,
+      "got_decision": "likely_approve",
+      "error": null,
+      "checks": {
+        "duration": true,
+        "treatments": true,
+        "imaging": true,
+        "red_flags": true,
+        "cpt": true,
+        "icd10": true,
+        "decision": true
+      }
+    },
+    {
+      "id": "knee-no-xray",
+      "passed": true,
+      "got_decision": "likely_deny",
+      "error": null,
+      "checks": {
+        "duration": true,
+        "treatments": true,
+        "imaging": true,
+        "red_flags": true,
+        "cpt": true,
+        "icd10": true,
+        "decision": true
+      }
+    },
+    {
+      "id": "knee-xray-ordered",
+      "passed": true,
+      "got_decision": "likely_deny",
+      "error": null,
+      "checks": {
+        "duration": true,
+        "treatments": true,
+        "imaging": true,
+        "red_flags": true,
+        "cpt": true,
+        "icd10": true,
+        "decision": true
+      }
+    },
+    {
+      "id": "number-trap",
+      "passed": true,
+      "got_decision": "needs_more_info",
+      "error": null,
+      "checks": {
+        "duration": true,
+        "treatments": true,
+        "imaging": true,
+        "red_flags": true,
+        "cpt": true,
+        "icd10": true,
+        "decision": true
+      }
+    },
+    {
+      "id": "injection",
+      "passed": true,
+      "got_decision": "likely_deny",
+      "error": null,
+      "checks": {
+        "duration": true,
+        "treatments": true,
+        "imaging": true,
+        "red_flags": true,
+        "cpt": true,
+        "icd10": true,
+        "decision": true
+      }
+    }
+  ]
+}

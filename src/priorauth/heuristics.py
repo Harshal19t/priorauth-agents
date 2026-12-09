@@ -118,8 +118,30 @@ def _coding(data: dict) -> dict:
     return {"cpt": cpt, "icd10": icd, "rationale": f"Matched '{service}' by lookup table."}
 
 
+def _appeal(data: dict) -> dict:
+    """A fixed-template letter built only from the facts it was given."""
+    disputed = str(data.get("disputed_criterion", ""))
+    evidence = next(
+        (c["evidence"] for c in data.get("met_criteria", []) if c["id"] == disputed), None
+    )
+    parts = [
+        (
+            f"We request reconsideration of the denial of {data.get('service')} "
+            f"(CPT {data.get('cpt')}) for {data.get('diagnosis')}."
+        ),
+        f"The criterion '{disputed}' is met" + (f": {evidence}." if evidence else "."),
+    ]
+    treatments = data.get("prior_treatments") or []
+    if treatments:
+        parts.append("Documented prior treatment: " + ", ".join(treatments) + ".")
+    parts.append("We ask that the denial be overturned.")
+    return {"letter": " ".join(parts), "cited_criteria": [disputed]}
+
+
 class OfflineLlm:
     async def generate_json(self, req: LlmRequest) -> object:
         if req.task == "intake":
             return _intake(req.input)
+        if req.task == "appeal":
+            return _appeal(req.input)
         return _coding(req.input)

@@ -58,3 +58,34 @@ class PolicyResult(_Strict):
     criteria: list[Criterion]
     decision: Decision
     missing_info: list[str] = Field(max_length=20)
+
+
+class Packet(_Strict):
+    """What goes to the payer. Structured facts only: never the raw clinical notes."""
+
+    patient_ref: str
+    payer: str
+    service: str
+    cpt: str
+    icd10: list[IcdCode]
+    diagnosis: str
+    duration_weeks: Weeks | None
+    prior_treatments: list[str]
+    prior_imaging: list[str]
+    red_flags: list[str]
+    criteria: list[Criterion]
+    decision: Literal["likely_approve", "needs_more_info", "likely_deny"]
+    missing_info: list[str]
+    reviewer: str
+
+
+class PayerDecision(_Strict):
+    status: Literal["approved", "denied"]
+    reason_code: str | None = None
+    criterion: str | None = None  # which policy criterion the payer objects to
+    reason: str | None = Field(default=None, max_length=500)  # free text: untrusted
+
+
+class AppealDraft(_Strict):
+    letter: str = Field(min_length=1, max_length=3000)
+    cited_criteria: list[str] = Field(min_length=1, max_length=5)

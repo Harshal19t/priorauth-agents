@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from typing import Literal, Protocol
 
-Task = Literal["intake", "coding"]
+Task = Literal["intake", "coding", "appeal"]
 
 
 @dataclass(frozen=True)
