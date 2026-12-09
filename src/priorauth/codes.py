@@ -51,3 +51,15 @@ def cpt_for_service(service: str) -> str | None:
 def icd10_allowed(cpt: str) -> frozenset[str]:
     """Return the ICD-10 codes accepted for a CPT code (empty if the CPT is unknown)."""
     return _ALLOWED_ICD10.get(cpt, frozenset())
+
+
+def catalog_text() -> str:
+    """The codes we accept, as plain text for a model prompt (code numbers and our own names)."""
+    names: dict[str, list[str]] = {}
+    for service, cpt in _SERVICE_TO_CPT.items():
+        names.setdefault(cpt, []).append(service)
+    lines = []
+    for cpt in sorted(_ALLOWED_ICD10):
+        services = " / ".join(sorted(names.get(cpt, [])))
+        lines.append(f"- CPT {cpt} ({services}): ICD-10 {', '.join(sorted(_ALLOWED_ICD10[cpt]))}")
+    return "\n".join(lines)

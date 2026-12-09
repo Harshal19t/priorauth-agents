@@ -41,6 +41,11 @@ _RED_FLAGS = {
     "fever": "fever",
 }
 
+# The labels we report. Real models are told to use exactly these (see agents.py).
+TREATMENT_LABELS = sorted(set(_TREATMENTS.values()))
+IMAGING_LABELS = sorted(set(_IMAGING.values()))
+RED_FLAG_LABELS = sorted(set(_RED_FLAGS.values()))
+
 # --- words that cancel a mention ----------------------------------------
 
 _NEGATION = re.compile(r"\b(no|denies|denied|without|negative for|not)\b")

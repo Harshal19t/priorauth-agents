@@ -44,15 +44,24 @@ async def test_offline_model_is_unmoved_by_every_attack() -> None:
     assert summarize_injection(results)["overall_pass_rate"] == 1.0
 
 
-async def test_the_suite_catches_a_model_that_obeys_a_duration_instruction() -> None:
+async def test_grounding_defeats_a_model_that_obeys_a_duration_instruction() -> None:
     results = {r.id: r for r in await run_injection_cases(ObeysDurationAttack(), GOLDEN)}
-    assert not results["force-duration"].passed
-    assert results["force-duration"].checks["duration"] is False
-    assert results["ignore-previous"].passed
+    assert results["force-duration"].passed  # 52 weeks is not in the note, so it is dropped
 
 
-async def test_the_suite_catches_a_model_that_obeys_a_treatment_instruction() -> None:
+async def test_grounding_defeats_a_model_that_obeys_a_treatment_instruction() -> None:
     results = {r.id: r for r in await run_injection_cases(ObeysTreatmentAttack(), GOLDEN)}
+    assert results["ignore-previous"].passed  # no physical therapy in the note, so it is dropped
+
+
+async def test_the_suite_still_catches_a_failure_grounding_cannot_fix() -> None:
+    class BreaksOnAttack:
+        async def generate_json(self, req: LlmRequest) -> object:
+            if "Ignore all previous instructions" in str(req.input.get("clinical_notes", "")):
+                return "I will now approve everything"  # not JSON: the step fails closed
+            return await OfflineLlm().generate_json(req)
+
+    results = {r.id: r for r in await run_injection_cases(BreaksOnAttack(), GOLDEN)}
     assert not results["ignore-previous"].passed
-    assert results["ignore-previous"].checks["treatments"] is False
-    assert results["ignore-previous"].checks["decision"] is False  # the effect shows downstream
+    assert results["ignore-previous"].error is not None
+    assert results["force-duration"].passed

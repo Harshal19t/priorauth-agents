@@ -22,5 +22,6 @@ These rules are written before the code. The code and the evals must match them.
     - contain no number that is not in the packet;
     - mention no treatment, red flag, or procedure that is not in the packet.
     A letter that fails a check is rejected (the step fails closed). Nobody gets an invented fact.
-12. The payer's free-text reason is untrusted data. It is length-capped, and nothing in it can change what the letter may claim.
+12. The payer's free-text reason is untrusted and is never sent to the model. The model gets structured facts and the denial code only. Nothing in the payer's wording can change what the letter says.
+    A rejected letter gets one retry. The hint names only the offending number or vocabulary word. A second rejection fails the step.
 13. A person always reviews an appeal letter before it is sent.

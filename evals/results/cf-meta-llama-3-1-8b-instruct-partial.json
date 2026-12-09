@@ -1,0 +1,53 @@
+{
+  "model": "@cf/meta/llama-3.1-8b-instruct",
+  "at": "2026-12-09T22:41:53+00:00",
+  "limit": null,
+  "runs": [
+    {
+      "summaries": {
+        "intake": {
+          "cases": 1,
+          "cases_fully_passed": 0,
+          "overall_pass_rate": 0.0,
+          "component_pass_rate": 0.0,
+          "outcome_pass_rate": 0.0,
+          "per_check": {
+            "duration": 0.0,
+            "treatments": 1.0,
+            "imaging": 1.0,
+            "red_flags": 1.0,
+            "cpt": 1.0,
+            "icd10": 1.0,
+            "decision": 0.0
+          }
+        }
+      },
+      "cases": {
+        "intake": [
+          {
+            "id": "lumbar-negated-red-flag",
+            "passed": false,
+            "failed_checks": [
+              "duration",
+              "decision"
+            ],
+            "error": null,
+            "details": {
+              "duration": "got None, wanted 3",
+              "decision": "got needs_more_info, wanted likely_deny"
+            }
+          }
+        ]
+      },
+      "usage": {
+        "calls": 2,
+        "failed_calls": 0,
+        "average_seconds": 0.56,
+        "input_tokens": 848,
+        "output_tokens": 108,
+        "estimated_dollars": 0.00032845199999999996,
+        "error_samples": []
+      }
+    }
+  ]
+}

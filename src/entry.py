@@ -18,9 +18,11 @@ from priorauth.api import ApiResult
 from priorauth.app import Deps, handle
 from priorauth.d1 import D1Db
 from priorauth.heuristics import OfflineLlm
+from priorauth.llm import Llm
 from priorauth.ratelimit import RateLimiter
 from priorauth.schemas import Referral
 from priorauth.sqlstore import SqlCaseStore
+from priorauth.workersai import DEFAULT_MODEL, WorkersAiLlm
 from priorauth.workflow import expire_if_waiting, run_post_approval, run_until_approval
 
 APPROVAL_EVENT = "approval-received"
@@ -49,6 +51,26 @@ def _reply(result: ApiResult) -> Any:
         status=result.status,
         headers={**_SECURITY_HEADERS, **result.headers},
     )
+
+
+def _llm(env: Any) -> Llm:
+    """The offline model unless the config asks for Workers AI (see wrangler.ai.jsonc)."""
+    wanted = _text_or_none(getattr(env, "LLM_MODE", None)) == "workers-ai"
+    if not wanted or getattr(env, "AI", None) is None:
+        return OfflineLlm()
+    model = _text_or_none(getattr(env, "AI_MODEL", None)) or DEFAULT_MODEL
+    gateway = _text_or_none(getattr(env, "AI_GATEWAY_ID", None)) or "default"
+
+    async def run(model_name: str, payload: dict[str, Any]) -> object:
+        # These two only exist inside the Workers runtime, so import them here.
+        from js import Object
+        from pyodide.ffi import to_js
+
+        args = to_js(payload, dict_converter=Object.fromEntries)
+        options = to_js({"gateway": {"id": gateway}}, dict_converter=Object.fromEntries)
+        return _plain(await env.AI.run(model_name, args, options))
+
+    return WorkersAiLlm(run, model)
 
 
 class Default(WorkerEntrypoint):
@@ -90,7 +112,7 @@ class CaseWorkflow(WorkflowEntrypoint):
         @step.do("process")
         async def process() -> dict[str, str]:
             # Safe to retry: run_until_approval resumes from the saved state.
-            case = await run_until_approval(store, OfflineLlm(), case_id, referral)
+            case = await run_until_approval(store, _llm(self.env), case_id, referral)
             return {"state": case.state.value}
 
         processed = await process()
@@ -116,7 +138,7 @@ class CaseWorkflow(WorkflowEntrypoint):
             # Simulated payer, then an appeal draft if it has grounds. Safe to retry.
             strict = bool(params.get("strict_payer", False))
             case = await run_post_approval(
-                store, OfflineLlm(), case_id, referral, strict_payer=strict
+                store, _llm(self.env), case_id, referral, strict_payer=strict
             )
             return {"state": case.state.value}
 

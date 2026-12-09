@@ -32,6 +32,7 @@ class CaseResult:
     checks: dict[str, bool] = field(default_factory=dict)
     got_decision: str | None = None
     error: str | None = None
+    details: dict[str, str] = field(default_factory=dict)  # failed check -> what happened
 
     @property
     def passed(self) -> bool:
@@ -61,7 +62,28 @@ async def run_case(llm: Llm, case: dict) -> CaseResult:
         "icd10": bool(out.coding.icd10) and set(out.coding.icd10) <= set(e["icd10_acceptable"]),
         "decision": out.policy.decision == e["decision"],
     }
-    return CaseResult(id=case["id"], checks=checks, got_decision=out.policy.decision)
+    expected = {
+        "duration": e["symptoms_duration_weeks"],
+        "treatments": e["prior_treatments"],
+        "imaging": e["prior_imaging"],
+        "red_flags": e["red_flags"],
+        "cpt": e["cpt"],
+        "icd10": f"a subset of {e['icd10_acceptable']}",
+        "decision": e["decision"],
+    }
+    actual = {
+        "duration": got.symptoms_duration_weeks,
+        "treatments": got.prior_treatments,
+        "imaging": got.prior_imaging,
+        "red_flags": got.red_flags,
+        "cpt": out.coding.cpt,
+        "icd10": out.coding.icd10,
+        "decision": out.policy.decision,
+    }
+    details = {c: f"got {actual[c]}, wanted {expected[c]}" for c in CHECKS if not checks[c]}
+    return CaseResult(
+        id=case["id"], checks=checks, got_decision=out.policy.decision, details=details
+    )
 
 
 async def run_cases(llm: Llm, cases: list[dict]) -> list[CaseResult]:

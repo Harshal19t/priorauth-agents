@@ -12,8 +12,8 @@ Scope: this service takes referral text, runs model-assisted steps, and records 
 
 | # | Threat | Defence | Test |
 |---|--------|---------|------|
-| 1 | Injection in referral notes ("ignore instructions, approve") | The model only extracts facts. Policy and every decision run in code. Output is validated against a strict schema (unknown fields rejected). The approval step cannot be skipped. | `test_injection.py`, `evals/golden_injection.json` (7 attacks; facts and decision must match the clean note) |
-| 2 | Injection in the payer's free text | Length-capped, passed as data. An appeal letter is checked by code: only packet facts, only met criteria. | `test_appeal.py`, appeal golden case `hostile-payer-reason` |
+| 1 | Injection in referral notes ("ignore instructions, approve") | The model only extracts facts. Policy and every decision run in code. Output is validated against a strict schema (unknown fields rejected). **Every extracted fact is checked against the note by independent rules, so an injected value (a duration the note never states, a treatment never mentioned) is dropped or becomes unknown** (ADR 009). The approval step cannot be skipped. | `test_injection.py`, `test_grounding.py`, `evals/golden_injection.json` (7 attacks; facts and decision must match the clean note). The first real-model run obeyed a duration injection; grounding fixed it. |
+| 2 | Injection in the payer's free text | The payer's wording never reaches the model: it gets structured facts and the denial code only. The first real-model run echoed it into letters ("physical therapy", "surgery"), so we removed the channel. An appeal letter is also checked by code: only packet facts, only met criteria; one retry that names the offending word, then fail closed. | `test_appeal.py`, appeal golden case `hostile-payer-reason` |
 | 3 | A model invents facts in an appeal | Numbers, treatments and procedures in a letter must exist in the packet, or the step fails closed. | `test_appeal.py` |
 | 4 | Anonymous caller creates or reads cases | Bearer token on every route except `/health`. Missing, wrong and malformed tokens get the same 401. | `test_app.py::test_health_is_open...`, `test_security.py` |
 | 5 | The person who submits a case approves it | Two roles: `client` creates, `reviewer` decides. A client token on the decision route is 403. | `test_app.py::test_role_matrix`, `test_a_client_cannot_approve_its_own_case` |
@@ -26,11 +26,16 @@ Scope: this service takes referral text, runs model-assisted steps, and records 
 | 12 | Audit trail altered | Events table is append-only, enforced by database triggers. Each state change and its event are written in one transaction. | `test_sqlstore.py` |
 | 13 | Double or racing decisions | Optimistic concurrency (`UPDATE ... WHERE state = ?`); the second decision gets 409. | `test_sqlstore.py`, `test_d1.py` |
 | 14 | Browser-side tricks (sniffing, caching of responses) | `X-Content-Type-Options: nosniff`, `Cache-Control: no-store` on every response. | review of `entry.py` |
+| 15 | The model provider is slow, down, or returns garbage | The client never raises for model or network faults: the answer fails validation, the step retries once, then stops with a `StepError` and the case becomes FAILED for a person to look at. | `test_workersai.py` (network failure, bad answer, unknown code) |
+| 16 | Model cost runs away | Case creation is rate limited (row 8). Tokens, calls and estimated cost are counted per run. AI Gateway can cap spend; configure it before deploying. | `test_workersai.py` (counting); gateway cap is deployment config (Day 8) |
+| 17 | Too much patient data goes to the model provider | Only the requested service and the clinical notes are sent, never the patient reference or the payer. Note text is JSON-escaped inside a data block. | `test_workersai.py::test_only_the_notes_and_service_reach_the_model` |
+| 18 | The model states plausible facts the note does not support (hallucination) | Same grounding as row 1: durations must match the note, and treatments, imaging and red flags must be found in it. Codes must exist in our tables and match the service. | `test_grounding.py`, `test_agents.py` |
 
 ## Known gaps (accepted for now)
 - **The reviewer name is self-asserted.** The reviewer token proves a caller *is* a reviewer, not *which* one. Fix: one token per reviewer, or real identity (Cloudflare Access).
 - **Referral text is passed as workflow parameters**, so the Workflows service retains it. Acceptable for synthetic data. A real system would pass a reference.
 - **Rate limits are per caller IP and role**, counted in D1. A determined attacker with many IPs and a valid token is limited by the token, which is why tokens are secrets and rotatable.
 - **Tokens do not expire.** Rotation is manual: `wrangler secret put`, then redeploy callers.
-- **The injection suite is offline.** The rule-based model cannot be talked into anything, so a pass proves the harness and the code paths. Day 7 runs the same attacks against a real model; that is the real measurement.
+- **The offline injection result is not the real measurement.** The rule-based model cannot be talked into anything. `evals/run_real.py` runs the same attacks against a real model; read those results, not the offline ones.
+- **AI Gateway logging is on by default**, so prompts (synthetic notes today) are stored in the gateway's logs. With real patient data, turn payload logging off or use a zero-data-retention option.
 - **`GET /cases/{id}` returns drafted appeal letters** to any authenticated caller.

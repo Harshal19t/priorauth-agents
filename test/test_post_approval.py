@@ -121,7 +121,7 @@ async def test_an_invented_fact_in_the_letter_fails_the_case_closed() -> None:
     case = await run_post_approval(store, InventingAppealLlm(), "c1", ref, strict_payer=True)
     assert case.state == State.FAILED
     assert "appeal" in str(case.data["failed_step"])
-    assert "surgery" not in json.dumps(case.data)
+    assert "also had" not in json.dumps(case.data)  # the invented sentence is never stored
 
 
 async def test_nothing_runs_before_a_person_approves() -> None:
