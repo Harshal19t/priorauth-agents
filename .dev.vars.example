@@ -1,0 +1,4 @@
+# Copy to .dev.vars (gitignored) or run scripts\make-dev-vars.ps1 to generate real values.
+# Each token must be at least 20 characters and the two must differ.
+CLIENT_TOKEN=replace-me-with-a-long-random-string
+REVIEWER_TOKEN=replace-me-with-a-different-long-random-string

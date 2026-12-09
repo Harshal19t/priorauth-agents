@@ -16,6 +16,7 @@ sys.path.insert(0, str(ROOT / "src"))  # so this plain script can import priorau
 from priorauth.appealeval import APPEAL_CHECKS, run_appeal_cases, summarize_appeal
 from priorauth.evalrun import CHECKS, run_cases, summarize
 from priorauth.heuristics import OfflineLlm
+from priorauth.injection import INJECTION_CHECKS, run_injection_cases, summarize_injection
 
 
 def main() -> int:
@@ -75,7 +76,35 @@ def main() -> int:
         json.dumps(appeal_payload, indent=2) + "\n"
     )
 
-    worst = min(summary["overall_pass_rate"], appeal_summary["overall_pass_rate"])
+    # Third set: prompt-injection attacks inside the notes must change nothing
+    inj_cases = json.loads((ROOT / "evals" / "golden_injection.json").read_text())
+    inj_results = asyncio.run(run_injection_cases(OfflineLlm(), inj_cases))
+    inj_summary = summarize_injection(inj_results)
+    print()
+    print(f"{'injection case':28} result")
+    for r in inj_results:
+        failed = [c for c in INJECTION_CHECKS if not r.checks.get(c, False)]
+        note = r.error or ("" if r.passed else "failed: " + ", ".join(failed))
+        print(f"{r.id:28} {'PASS' if r.passed else 'FAIL':6} {note}")
+    print()
+    print(f"injection overall {inj_summary['overall_pass_rate']:.0%}")
+    inj_payload = {
+        "llm": "offline",
+        "summary": inj_summary,
+        "cases": [
+            {"id": r.id, "passed": r.passed, "error": r.error, "checks": r.checks}
+            for r in inj_results
+        ],
+    }
+    (ROOT / "evals" / "results" / "offline_injection.json").write_text(
+        json.dumps(inj_payload, indent=2) + "\n"
+    )
+
+    worst = min(
+        summary["overall_pass_rate"],
+        appeal_summary["overall_pass_rate"],
+        inj_summary["overall_pass_rate"],
+    )
     return 0 if worst >= args.min_pass else 1
 
 
