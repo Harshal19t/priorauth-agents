@@ -22,7 +22,7 @@
       "binding": "DB",
       "database_name": "priorauth",
       // Replace with the id printed by:  npx wrangler d1 create priorauth
-      "database_id": "REPLACE_WITH_D1_DATABASE_ID",
+      "database_id": "629f1e27-5e6e-439b-94ec-d461a7d7abf4",
       "migrations_dir": "migrations"
     }
   ]
