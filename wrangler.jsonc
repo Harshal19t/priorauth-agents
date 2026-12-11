@@ -1,17 +1,30 @@
 {
-  "name": "priorauth-agents",
-  "main": "src/entry.py",
-  "compatibility_date": "2026-11-27",
-  "compatibility_flags": ["python_workers", "python_workflows"],
-  "workflows": [
-    { "name": "priorauth-case", "binding": "WF", "class_name": "CaseWorkflow" }
-  ],
-  "d1_databases": [
-    {
-      "binding": "DB",
-      "database_name": "priorauth",
-      "database_id": "00000000-0000-0000-0000-000000000000",
-      "migrations_dir": "migrations"
-    }
-  ]
+	"name": "priorauth-agents",
+	"main": "src/entry.py",
+	"compatibility_date": "2026-11-27",
+	"compatibility_flags": [
+		"python_workers",
+		"python_workflows"
+	],
+	"workflows": [
+		{
+			"name": "priorauth-case",
+			"binding": "WF",
+			"class_name": "CaseWorkflow"
+		}
+	],
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "priorauth",
+			"database_id": "00000000-0000-0000-0000-000000000000",
+			"migrations_dir": "migrations"
+		},
+		{
+			"binding": "priorauth",
+			"database_name": "priorauth",
+			"database_id": "629f1e27-5e6e-439b-94ec-d461a7d7abf4",
+			"remote": true
+		}
+	]
 }
