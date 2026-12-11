@@ -1,0 +1,29 @@
+{
+  // The production configuration. The deploy workflow copies this over wrangler.jsonc on the
+  // build machine, so the local files (wrangler.jsonc, wrangler.ai.jsonc) keep working for dev.
+  "name": "priorauth-agents",
+  "main": "src/entry.py",
+  "compatibility_date": "2026-11-27",
+  "compatibility_flags": ["python_workers", "python_workflows"],
+  "ai": { "binding": "AI" },
+  "vars": {
+    "LLM_MODE": "workers-ai",
+    "AI_MODEL": "@cf/meta/llama-3.1-8b-instruct",
+    "AI_GATEWAY_ID": "priorauth",
+    // Most new cases accepted in one day across all callers; each one costs model calls.
+    "DAILY_CASE_CAP": "200"
+  },
+  "observability": { "enabled": true },
+  "workflows": [
+    { "name": "priorauth-case", "binding": "WF", "class_name": "CaseWorkflow" }
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "priorauth",
+      // Replace with the id printed by:  npx wrangler d1 create priorauth
+      "database_id": "REPLACE_WITH_D1_DATABASE_ID",
+      "migrations_dir": "migrations"
+    }
+  ]
+}

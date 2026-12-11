@@ -3,7 +3,7 @@ name = "priorauth-agents"
 version = "0.1.0"
 description = "Multi-agent prior-authorization assistant on Cloudflare Workers (synthetic data only)"
 readme = "README.md"
-requires-python = ">=3.12"
+requires-python = ">=3.13"
 dependencies = [
     "pydantic>=2",
 ]
@@ -29,6 +29,6 @@ line-length = 100
 src = ["src", "test"]
 
 [tool.mypy]
-python_version = "3.12"
+python_version = "3.13"
 mypy_path = "src"
 ignore_missing_imports = true

@@ -5,7 +5,7 @@ from typing import Any
 import pytest
 
 from priorauth.api import ApiResult
-from priorauth.app import CREATE_PER_MINUTE, MAX_BODY_CHARS, Deps, handle
+from priorauth.app import CREATE_PER_MINUTE, MAX_BODY_CHARS, Deps, handle, parse_cap
 from priorauth.heuristics import OfflineLlm
 from priorauth.ratelimit import RateLimiter, RateResult
 from priorauth.schemas import Referral
@@ -189,6 +189,42 @@ async def test_a_broken_limiter_refuses_instead_of_running_unlimited() -> None:
     deps, _, rec = make(limiter=Broken())
     assert (await call(deps, "POST", "/cases", CLIENT)).status == 503
     assert rec.started == []
+
+
+# --- the daily ceiling --------------------------------------------------------------
+
+async def test_the_daily_cap_stops_every_caller_not_just_one() -> None:
+    deps, _, rec = make(daily_create_cap=3)
+    statuses = [(await call(deps, "POST", "/cases", CLIENT, ip=f"9.9.9.{n}")).status
+                for n in range(5)]
+    assert statuses == [202, 202, 202, 429, 429]
+    assert len(rec.started) == 3
+    blocked = await call(deps, "POST", "/cases", CLIENT, ip="9.9.9.99")
+    assert int(blocked.headers["retry-after"]) >= 1 and blocked.body == {"error": "daily limit reached"}
+
+
+async def test_the_daily_cap_resets_the_next_day_and_never_blocks_reads() -> None:
+    clock = Clock()
+    deps, _, _ = make(clock, daily_create_cap=1)
+    assert (await call(deps, "POST", "/cases", CLIENT)).status == 202
+    assert (await call(deps, "POST", "/cases", CLIENT)).status == 429
+    assert (await call(deps, "GET", f"/cases/{CASE_ID}", CLIENT)).status == 404  # reads unaffected
+    clock.t += 86_401
+    assert (await call(deps, "POST", "/cases", CLIENT)).status == 202
+
+
+async def test_a_cap_of_zero_means_no_new_cases() -> None:
+    deps, _, rec = make(daily_create_cap=0)
+    assert (await call(deps, "POST", "/cases", CLIENT)).status == 429
+    assert rec.started == []
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [("50", 50), (" 7 ", 7), (12, 12), (0, 0), (None, 200), ("lots", 200), ("-5", 200), (True, 200)],
+)
+def test_the_configured_cap_is_read_safely(value: object, expected: int) -> None:
+    assert parse_cap(value) == expected
 
 
 # --- hostile input -----------------------------------------------------------------

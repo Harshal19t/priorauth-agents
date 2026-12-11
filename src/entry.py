@@ -15,7 +15,7 @@ from typing import Any
 from workers import Response, WorkerEntrypoint, WorkflowEntrypoint
 
 from priorauth.api import ApiResult
-from priorauth.app import Deps, handle
+from priorauth.app import Deps, handle, parse_cap
 from priorauth.d1 import D1Db
 from priorauth.heuristics import OfflineLlm
 from priorauth.llm import Llm
@@ -90,6 +90,7 @@ class Default(WorkerEntrypoint):
             limiter=RateLimiter(db),
             client_token=_text_or_none(getattr(self.env, "CLIENT_TOKEN", None)),
             reviewer_token=_text_or_none(getattr(self.env, "REVIEWER_TOKEN", None)),
+            daily_create_cap=parse_cap(getattr(self.env, "DAILY_CASE_CAP", None)),
         )
         path = request.url.split("?")[0].split("://", 1)[-1].partition("/")[2]
         result = await handle(

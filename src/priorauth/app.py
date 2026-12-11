@@ -28,6 +28,19 @@ MAX_BODY_CHARS = 20_000
 WINDOW_SECONDS = 60
 CREATE_PER_MINUTE = 10  # creating a case calls the model, so it is the costly route
 OTHER_PER_MINUTE = 60
+DAY_SECONDS = 86_400
+DEFAULT_DAILY_CREATE_CAP = 200  # across all callers: the ceiling on a day's model spend
+
+def parse_cap(value: object, default: int = DEFAULT_DAILY_CREATE_CAP) -> int:
+    """Read a configured cap (a string or number from the environment); bad values mean the default."""
+    if isinstance(value, bool):
+        return default
+    try:
+        number = int(str(value).strip())
+    except ValueError:
+        return default
+    return number if number >= 0 else default
+
 
 _CASE_ID = re.compile(r"^[0-9a-f]{32}$")  # ids we generate; anything else cannot exist
 
@@ -40,6 +53,7 @@ class Deps:
     limiter: Limiter
     client_token: str | None
     reviewer_token: str | None
+    daily_create_cap: int = DEFAULT_DAILY_CREATE_CAP
 
 
 def _json_error(status: int, message: str, **headers: str) -> ApiResult:
@@ -105,6 +119,18 @@ async def handle(
         return _json_error(503, "try again later")
     if not verdict.allowed:
         return _json_error(429, "too many requests", **{"retry-after": str(verdict.retry_after)})
+
+    if route == "create":
+        # One shared counter for everyone: a hard ceiling on how many model calls a day can cost,
+        # whoever is calling. Reached means stop, not "try again in a minute".
+        try:
+            day = await deps.limiter.hit("create:all", deps.daily_create_cap, DAY_SECONDS)
+        except Exception:  # noqa: BLE001 - same reasoning as above: broken limiter means refuse
+            return _json_error(503, "try again later")
+        if not day.allowed:
+            return _json_error(
+                429, "daily limit reached", **{"retry-after": str(day.retry_after)}
+            )
 
     if route == "get":
         return await get_case(deps.store, parts[1])
