@@ -19,13 +19,13 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from priorauth.llm import LlmRequest
-from priorauth.schemas import AppealDraft, CodingResult, IntakeResult
+from priorauth.schemas import AppealDraft, CodingAnswer, IntakeResult
 
 Runner = Callable[[str, dict[str, Any]], Awaitable[object]]
 
 DEFAULT_MODEL = "@cf/meta/llama-3.1-8b-instruct"
 MAX_OUTPUT_TOKENS = 1024
-_MODELS = {"intake": IntakeResult, "coding": CodingResult, "appeal": AppealDraft}
+_MODELS = {"intake": IntakeResult, "coding": CodingAnswer, "appeal": AppealDraft}
 # Constraints we do not send: schema checking is ours (pydantic), and exotic keywords
 # are the likeliest reason a provider says "JSON mode couldn't be met".
 _DROPPED = {

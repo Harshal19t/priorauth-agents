@@ -95,20 +95,22 @@ async def test_coding_happy_path() -> None:
     assert result.cpt == "72148"
 
 
-async def test_unknown_cpt_is_rejected() -> None:
-    llm = ScriptedLlm({"cpt": "99999", "icd10": ["M54.50"], "rationale": "x"})
-    with pytest.raises(StepError, match="unknown CPT"):
-        await run_coding(llm, intake_result())
+async def test_the_cpt_comes_from_the_service_not_the_model() -> None:
+    llm = ScriptedLlm({"icd10": ["M54.50"], "rationale": "x"})
+    result = await run_coding(llm, intake_result())
+    assert result.cpt == "72148"
+    assert "cpt" not in llm.requests[0].input
+    assert llm.requests[0].input["allowed_icd10"] == sorted(llm.requests[0].input["allowed_icd10"])
 
 
-async def test_cpt_must_match_requested_service() -> None:
-    llm = ScriptedLlm({"cpt": "73721", "icd10": ["M25.561"], "rationale": "x"})
-    with pytest.raises(StepError, match="does not match"):
+async def test_a_model_that_returns_a_cpt_anyway_is_rejected() -> None:
+    llm = ScriptedLlm({"cpt": "73721", "icd10": ["M54.50"], "rationale": "x"})
+    with pytest.raises(StepError):
         await run_coding(llm, intake_result())
 
 
 async def test_icd10_must_belong_to_the_cpt() -> None:
-    llm = ScriptedLlm({"cpt": "72148", "icd10": ["M25.561"], "rationale": "x"})
+    llm = ScriptedLlm({"icd10": ["M25.561"], "rationale": "x"})
     with pytest.raises(StepError, match="not allowed"):
         await run_coding(llm, intake_result())
 

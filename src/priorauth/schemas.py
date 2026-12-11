@@ -42,6 +42,14 @@ class IntakeResult(_Strict):
     red_flags: list[str] = Field(max_length=500)
 
 
+class CodingAnswer(_Strict):
+    """What the model decides in the coding step. The CPT code is not its choice:
+    it is looked up from the requested service (see agents.run_coding)."""
+
+    icd10: list[IcdCode] = Field(max_length=500)
+    rationale: str
+
+
 class CodingResult(_Strict):
     cpt: str = Field(pattern=CPT_PATTERN)
     icd10: list[IcdCode] = Field(max_length=500)

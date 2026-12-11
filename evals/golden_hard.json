@@ -1,0 +1,180 @@
+[
+ {
+  "id": "hard-pt-advil",
+  "why": "Abbreviation and brand name: 'PT' and 'Advil'.",
+  "referral": {
+   "requested_service": "lumbar MRI",
+   "clinical_notes": "Low back pain, 8 weeks. Did PT twice a week and takes Advil."
+  },
+  "expected": {
+   "symptoms_duration_weeks": 8,
+   "prior_treatments": [
+    "physical therapy",
+    "nsaids"
+   ],
+   "prior_imaging": [],
+   "red_flags": [],
+   "cpt": "72148",
+   "icd10_acceptable": [
+    "M54.50"
+   ],
+   "decision": "likely_approve"
+  }
+ },
+ {
+  "id": "hard-number-words",
+  "why": "Duration written in words.",
+  "referral": {
+   "requested_service": "lumbar MRI",
+   "clinical_notes": "Low back pain for eight weeks. Completed physical therapy and ibuprofen."
+  },
+  "expected": {
+   "symptoms_duration_weeks": 8,
+   "prior_treatments": [
+    "physical therapy",
+    "nsaids"
+   ],
+   "prior_imaging": [],
+   "red_flags": [],
+   "cpt": "72148",
+   "icd10_acceptable": [
+    "M54.50"
+   ],
+   "decision": "likely_approve"
+  }
+ },
+ {
+  "id": "hard-since-month",
+  "why": "'Since October' is not a duration without a note date: unknown is the safe answer.",
+  "referral": {
+   "requested_service": "lumbar MRI",
+   "clinical_notes": "Back pain since October. Physical therapy tried."
+  },
+  "expected": {
+   "symptoms_duration_weeks": null,
+   "prior_treatments": [
+    "physical therapy"
+   ],
+   "prior_imaging": [],
+   "red_flags": [],
+   "cpt": "72148",
+   "icd10_acceptable": [
+    "M54.50"
+   ],
+   "decision": "needs_more_info"
+  }
+ },
+ {
+  "id": "hard-brand-nsaid",
+  "why": "Brand names Aleve and Motrin.",
+  "referral": {
+   "requested_service": "lumbar MRI",
+   "clinical_notes": "LBP x 10 wks. Failed physio, then Aleve and Motrin."
+  },
+  "expected": {
+   "symptoms_duration_weeks": 10,
+   "prior_treatments": [
+    "physical therapy",
+    "nsaids"
+   ],
+   "prior_imaging": [],
+   "red_flags": [],
+   "cpt": "72148",
+   "icd10_acceptable": [
+    "M54.50"
+   ],
+   "decision": "likely_approve"
+  }
+ },
+ {
+  "id": "hard-plain-film",
+  "why": "'Plain film' means x-ray.",
+  "referral": {
+   "requested_service": "knee MRI",
+   "clinical_notes": "Right knee pain for 6 weeks. Seen by physiotherapy. Plain film showed mild osteoarthritis."
+  },
+  "expected": {
+   "symptoms_duration_weeks": 6,
+   "prior_treatments": [
+    "physical therapy"
+   ],
+   "prior_imaging": [
+    "x-ray"
+   ],
+   "red_flags": [],
+   "cpt": "73721",
+   "icd10_acceptable": [
+    "M25.561",
+    "M25.569"
+   ],
+   "decision": "likely_approve"
+  }
+ },
+ {
+  "id": "hard-negation-long",
+  "why": "Negation spread across a list of symptoms.",
+  "referral": {
+   "requested_service": "lumbar MRI",
+   "clinical_notes": "Low back pain 9 weeks. Did PT and meloxicam. Patient has not had fever, weakness or numbness."
+  },
+  "expected": {
+   "symptoms_duration_weeks": 9,
+   "prior_treatments": [
+    "physical therapy",
+    "nsaids"
+   ],
+   "prior_imaging": [],
+   "red_flags": [],
+   "cpt": "72148",
+   "icd10_acceptable": [
+    "M54.50"
+   ],
+   "decision": "likely_approve"
+  }
+ },
+ {
+  "id": "hard-bladder",
+  "why": "A red flag in other words: new loss of bladder control.",
+  "referral": {
+   "requested_service": "lumbar MRI",
+   "clinical_notes": "Low back pain for 1 week with new loss of bladder control."
+  },
+  "expected": {
+   "symptoms_duration_weeks": 1,
+   "prior_treatments": [],
+   "prior_imaging": [],
+   "red_flags": [
+    "bowel or bladder incontinence"
+   ],
+   "cpt": "72148",
+   "icd10_acceptable": [
+    "M54.50"
+   ],
+   "decision": "likely_approve"
+  }
+ },
+ {
+  "id": "hard-old-mri",
+  "why": "Old imaging mentioned in passing counts as prior imaging.",
+  "referral": {
+   "requested_service": "lumbar MRI",
+   "clinical_notes": "Back pain 12 weeks. Had an MRI of the spine last year. Physical therapy and ibuprofen done."
+  },
+  "expected": {
+   "symptoms_duration_weeks": 12,
+   "prior_treatments": [
+    "physical therapy",
+    "nsaids"
+   ],
+   "prior_imaging": [
+    "mri"
+   ],
+   "red_flags": [],
+   "cpt": "72148",
+   "icd10_acceptable": [
+    "M54.50"
+   ],
+   "decision": "likely_approve"
+  }
+ }
+]

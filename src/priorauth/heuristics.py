@@ -7,7 +7,6 @@ fully predictable, so tests and evals never depend on a live model.
 
 import re
 
-from priorauth.codes import cpt_for_service
 from priorauth.llm import LlmRequest
 
 # --- keyword lists: what we look for -> the label we report -------------
@@ -15,9 +14,17 @@ from priorauth.llm import LlmRequest
 _TREATMENTS = {
     "physical therapy": "physical therapy",
     "physiotherapy": "physical therapy",
+    "physio": "physical therapy",
+    "physical therapist": "physical therapy",
+    "pt": "physical therapy",
     "nsaid": "nsaids",
     "ibuprofen": "nsaids",
     "naproxen": "nsaids",
+    "advil": "nsaids",
+    "motrin": "nsaids",
+    "aleve": "nsaids",
+    "meloxicam": "nsaids",
+    "diclofenac": "nsaids",
     "chiropractic": "chiropractic",
     "steroid injection": "steroid injection",
     "epidural": "steroid injection",
@@ -26,6 +33,7 @@ _IMAGING = {
     "x-ray": "x-ray",
     "xray": "x-ray",
     "radiograph": "x-ray",
+    "plain film": "x-ray",
     "mri": "mri",
     "ct scan": "ct",
 }
@@ -34,6 +42,8 @@ _RED_FLAGS = {
     "cauda equina": "cauda equina",
     "bowel incontinence": "bowel or bladder incontinence",
     "bladder incontinence": "bowel or bladder incontinence",
+    "loss of bladder control": "bowel or bladder incontinence",
+    "loss of bowel control": "bowel or bladder incontinence",
     "progressive weakness": "progressive weakness",
     "foot drop": "progressive weakness",
     "unexplained weight loss": "unexplained weight loss",
@@ -57,6 +67,14 @@ def _clauses(text: str) -> list[str]:
     return [c.strip() for c in re.split(r"[.;\n]", text.lower()) if c.strip()]
 
 
+def word_match(word: str, text: str) -> re.Match[str] | None:
+    """Find `word` starting at a word boundary; short words ("pt") must be whole words.
+
+    So "symptoms" and "accepted" do not count as physical therapy.
+    """
+    return re.search(r"\b" + re.escape(word) + (r"\b" if len(word) <= 3 else ""), text)
+
+
 def _find(text: str, keywords: dict[str, str], skip_not_done: bool = False) -> list[str]:
     """Return labels for keywords that are really present (not negated)."""
     found: list[str] = []
@@ -64,19 +82,29 @@ def _find(text: str, keywords: dict[str, str], skip_not_done: bool = False) -> l
         if skip_not_done and _NOT_DONE_YET.search(clause):
             continue
         for word, label in keywords.items():
-            pos = clause.find(word)
-            if pos == -1:
+            # Start at a word boundary; short words ("pt") must be whole words
+            # so "symptoms" and "kept" do not count as physical therapy.
+            hit = word_match(word, clause)
+            if hit is None:
                 continue
-            if _NEGATION.search(clause[:pos]):  # e.g. "denies fever"
+            if _NEGATION.search(clause[: hit.start()]):  # e.g. "denies fever"
                 continue
             if label not in found:
                 found.append(label)
     return found
 
 
+_NUMBER_WORDS = {
+    "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6,
+    "seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12,
+}  # fmt: skip
+
+
 def _duration_weeks(text: str) -> int | None:
     """Find how long symptoms have lasted, in weeks. None if the note doesn't say."""
     t = text.lower()
+    for word, number in _NUMBER_WORDS.items():  # "eight weeks" -> "8 weeks"
+        t = re.sub(rf"\b{word}\b(?=\s*(?:weeks?|wks?|months?|mos?)\b)", str(number), t)
     m = re.search(r"\b(\d{1,3})\s*(?:weeks?|wks?)\b", t)  # "8 weeks", "8 wks"
     if m:
         return int(m.group(1))
@@ -91,7 +119,7 @@ def _duration_weeks(text: str) -> int | None:
 
 def _diagnosis(text: str) -> str:
     t = text.lower()
-    if "back" in t or "lumbar" in t:
+    if "back" in t or "lumbar" in t or re.search(r"\blbp\b", t):
         return "low back pain"
     if "knee" in t:
         return "knee pain"
@@ -113,14 +141,13 @@ def _intake(data: dict) -> dict:
 def _coding(data: dict) -> dict:
     service = str(data.get("service", ""))
     diagnosis = str(data.get("diagnosis", "")).lower()
-    cpt = cpt_for_service(service)  # None if unknown -> fails validation later
     if "knee" in diagnosis:
         icd = ["M25.569"]
     elif "back" in diagnosis:
         icd = ["M54.50"]
     else:
         icd = []
-    return {"cpt": cpt, "icd10": icd, "rationale": f"Matched '{service}' by lookup table."}
+    return {"icd10": icd, "rationale": f"Matched '{service}' by lookup table."}
 
 
 def _appeal(data: dict) -> dict:

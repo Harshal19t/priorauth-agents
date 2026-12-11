@@ -66,9 +66,4 @@ async def test_full_intake() -> None:
 
 async def test_coding_lumbar() -> None:
     out = await run("coding", {"service": "lumbar MRI", "diagnosis": "low back pain"})
-    assert out["cpt"] == "72148" and out["icd10"] == ["M54.50"]
-
-
-async def test_coding_unknown_service_gives_no_cpt() -> None:
-    out = await run("coding", {"service": "brain surgery", "diagnosis": "low back pain"})
-    assert out["cpt"] is None
+    assert out["icd10"] == ["M54.50"] and "cpt" not in out

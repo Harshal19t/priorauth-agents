@@ -23,7 +23,7 @@ class WrongCodeLlm:
 
     async def generate_json(self, req: LlmRequest) -> object:
         out = await OfflineLlm().generate_json(req)
-        if req.task == "coding" and isinstance(out, dict) and out.get("cpt") == "72148":
+        if req.task == "coding" and isinstance(out, dict) and out.get("icd10") == ["M54.50"]:
             out["icd10"] = ["M54.59"]  # allowed for this CPT, but not what the case calls for
         return out
 

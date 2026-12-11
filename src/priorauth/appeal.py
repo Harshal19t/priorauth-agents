@@ -9,7 +9,7 @@ from dataclasses import dataclass, replace
 from typing import Literal
 
 from priorauth.agents import call_validated
-from priorauth.heuristics import _RED_FLAGS, _TREATMENTS
+from priorauth.heuristics import _RED_FLAGS, _TREATMENTS, word_match
 from priorauth.llm import Llm, LlmRequest, StepError
 from priorauth.packet import packet_text
 from priorauth.schemas import AppealDraft, Packet, PayerDecision
@@ -73,7 +73,7 @@ def check_appeal(draft: AppealDraft, packet: Packet, disputed: str) -> None:
         raise StepError("appeal", f"letter contains a number that is not in the packet: {shown}")
 
     for word, label in _CLAIMS.items():
-        if word in letter and label not in facts:
+        if word_match(word, letter) and label not in facts:
             # `label` comes from our own vocabulary, never from the letter or the notes.
             raise StepError("appeal", f"letter states a fact that is not in the packet: {label}")
 

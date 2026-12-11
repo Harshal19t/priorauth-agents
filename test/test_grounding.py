@@ -147,3 +147,29 @@ async def test_the_service_is_copied_from_the_request_not_from_the_model() -> No
     )
     result = await run_intake(RewordsService(), ref)
     assert result.service == "knee MRI"
+
+
+# --- vocabulary: short words must be whole words ---------------------------------------
+
+def test_pt_counts_only_as_a_whole_word() -> None:
+    from priorauth.heuristics import _TREATMENTS, _find
+
+    assert _find("Did PT twice weekly.", _TREATMENTS) == ["physical therapy"]
+    assert _find("Symptoms kept getting worse; accepted a referral.", _TREATMENTS) == []
+
+
+def test_a_garbled_diagnosis_is_replaced_by_the_notes() -> None:
+    out, changes = ground_intake(intake(diagnosis="Heal"), "Low back pain for 8 weeks.")
+    assert out.diagnosis == "low back pain"
+    assert "diagnosis: model said 'Heal', the note says 'low back pain'" in changes
+
+
+@pytest.mark.parametrize("label", ["CNSAIDs", "ibuprofen 400mg", " NSAID "])
+def test_a_decorated_label_is_read_as_the_known_one(label: str) -> None:
+    out, _ = ground_intake(intake(prior_treatments=[label]), "Back pain. Tried ibuprofen.")
+    assert out.prior_treatments == ["nsaids"]
+
+
+def test_a_decorated_label_still_needs_the_note_to_support_it() -> None:
+    out, changes = ground_intake(intake(prior_treatments=["CNSAIDs"]), "Back pain. No treatment.")
+    assert out.prior_treatments == [] and any("nsaids" in c for c in changes)

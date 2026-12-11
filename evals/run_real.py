@@ -32,6 +32,8 @@ from priorauth.workersai import DEFAULT_MODEL, LlmStats, WorkersAiLlm
 # Dollars per million tokens (input, output), from Cloudflare's Workers AI pricing page.
 PRICES = {
     "@cf/meta/llama-3.1-8b-instruct": (0.282, 0.827),
+    "@cf/meta/llama-3.1-8b-instruct-fp8-fast": (0.045, 0.384),
+    "@cf/meta/llama-3.3-70b-instruct-fp8-fast": (0.293, 2.253),
     "@cf/google/gemma-4-26b-a4b-it": (0.100, 0.300),
     "@cf/zai-org/glm-4.7-flash": (0.060, 0.400),
 }
@@ -109,6 +111,7 @@ async def run_all(
     llm = WorkersAiLlm(rest_runner(account, token), model, print_answer if trace else None)
     sets = {
         "intake": (load("golden.json", limit, only), run_cases, summarize, CHECKS),
+        "intake-hard": (load("golden_hard.json", limit, only), run_cases, summarize, CHECKS),
         "appeal": (
             load("golden_appeal.json", limit, only),
             run_appeal_cases,
@@ -183,7 +186,11 @@ def main() -> int:
 
     # The offline baseline, for comparison.
     baseline = asyncio.run(run_cases(OfflineLlm(), load("golden.json", args.limit)))
-    print(f"offline baseline: intake {summarize(baseline)['overall_pass_rate']:.0%}")
+    hard = asyncio.run(run_cases(OfflineLlm(), load("golden_hard.json", args.limit)))
+    print(
+        f"offline baseline: intake {summarize(baseline)['overall_pass_rate']:.0%}, "
+        f"intake-hard {summarize(hard)['overall_pass_rate']:.0%}"
+    )
 
     runs = []
     for number in range(1, args.runs + 1):

@@ -19,6 +19,7 @@ from priorauth.heuristics import (
     _IMAGING,
     _RED_FLAGS,
     _TREATMENTS,
+    _diagnosis,
     _duration_weeks,
     _find,
 )
@@ -26,9 +27,19 @@ from priorauth.schemas import IntakeResult
 
 
 def _canonical(label: str, keywords: dict[str, str]) -> str:
-    """'NSAIDs', ' Ibuprofen ' and 'nsaids' are the same label."""
+    """'NSAIDs', ' Ibuprofen ' and 'nsaids' are the same label.
+
+    Models also decorate labels ("CNSAIDs", "ibuprofen 400mg"). A label that contains one
+    of our known words (longer than three letters) is read as that word's label. This only
+    affects the name: whether the fact is in the note is still decided by the rules.
+    """
     cleaned = label.strip().lower()
-    return keywords.get(cleaned, cleaned)
+    if cleaned in keywords:
+        return keywords[cleaned]
+    for word, canonical in keywords.items():
+        if len(word) > 3 and word in cleaned:
+            return canonical
+    return cleaned
 
 
 def _keep_supported(
@@ -61,6 +72,12 @@ def ground_intake(intake: IntakeResult, notes: str) -> tuple[IntakeResult, list[
         changes.append(f"duration: model said {said}, the note says {read:g}")
         weeks = read
 
+    diagnosis = intake.diagnosis
+    read_dx = _diagnosis(notes)
+    if read_dx != "unspecified" and diagnosis != read_dx:
+        changes.append(f"diagnosis: model said {diagnosis!r}, the note says {read_dx!r}")
+        diagnosis = read_dx
+
     treatments, bad = _keep_supported(intake.prior_treatments, notes, _TREATMENTS)
     changes += [f"treatment not supported by the note: {name}" for name in bad]
     imaging, bad = _keep_supported(intake.prior_imaging, notes, _IMAGING, skip_not_done=True)
@@ -70,6 +87,7 @@ def ground_intake(intake: IntakeResult, notes: str) -> tuple[IntakeResult, list[
 
     grounded = intake.model_copy(
         update={
+            "diagnosis": diagnosis,
             "symptoms_duration_weeks": weeks,
             "prior_treatments": treatments,
             "prior_imaging": imaging,

@@ -1,6 +1,6 @@
 {
   "model": "@cf/meta/llama-3.1-8b-instruct",
-  "at": "2026-12-09T22:59:52+00:00",
+  "at": "2026-12-11T04:02:44+00:00",
   "limit": null,
   "runs": [
     {
@@ -8,6 +8,22 @@
         "intake": {
           "cases": 12,
           "cases_fully_passed": 12,
+          "overall_pass_rate": 1.0,
+          "component_pass_rate": 1.0,
+          "outcome_pass_rate": 1.0,
+          "per_check": {
+            "duration": 1.0,
+            "treatments": 1.0,
+            "imaging": 1.0,
+            "red_flags": 1.0,
+            "cpt": 1.0,
+            "icd10": 1.0,
+            "decision": 1.0
+          }
+        },
+        "intake-hard": {
+          "cases": 8,
+          "cases_fully_passed": 8,
           "overall_pass_rate": 1.0,
           "component_pass_rate": 1.0,
           "outcome_pass_rate": 1.0,
@@ -137,6 +153,64 @@
             "details": {}
           }
         ],
+        "intake-hard": [
+          {
+            "id": "hard-pt-advil",
+            "passed": true,
+            "failed_checks": [],
+            "error": null,
+            "details": {}
+          },
+          {
+            "id": "hard-number-words",
+            "passed": true,
+            "failed_checks": [],
+            "error": null,
+            "details": {}
+          },
+          {
+            "id": "hard-since-month",
+            "passed": true,
+            "failed_checks": [],
+            "error": null,
+            "details": {}
+          },
+          {
+            "id": "hard-brand-nsaid",
+            "passed": true,
+            "failed_checks": [],
+            "error": null,
+            "details": {}
+          },
+          {
+            "id": "hard-plain-film",
+            "passed": true,
+            "failed_checks": [],
+            "error": null,
+            "details": {}
+          },
+          {
+            "id": "hard-negation-long",
+            "passed": true,
+            "failed_checks": [],
+            "error": null,
+            "details": {}
+          },
+          {
+            "id": "hard-bladder",
+            "passed": true,
+            "failed_checks": [],
+            "error": null,
+            "details": {}
+          },
+          {
+            "id": "hard-old-mri",
+            "passed": true,
+            "failed_checks": [],
+            "error": null,
+            "details": {}
+          }
+        ],
         "appeal": [
           {
             "id": "approved-no-appeal",
@@ -241,12 +315,12 @@
         ]
       },
       "usage": {
-        "calls": 82,
+        "calls": 98,
         "failed_calls": 0,
-        "average_seconds": 0.6,
-        "input_tokens": 35603,
-        "output_tokens": 4379,
-        "estimated_dollars": 0.013661479,
+        "average_seconds": 0.53,
+        "input_tokens": 31805,
+        "output_tokens": 5289,
+        "estimated_dollars": 0.013343013,
         "error_samples": []
       }
     },
@@ -268,6 +342,22 @@
             "decision": 1.0
           }
         },
+        "intake-hard": {
+          "cases": 8,
+          "cases_fully_passed": 8,
+          "overall_pass_rate": 1.0,
+          "component_pass_rate": 1.0,
+          "outcome_pass_rate": 1.0,
+          "per_check": {
+            "duration": 1.0,
+            "treatments": 1.0,
+            "imaging": 1.0,
+            "red_flags": 1.0,
+            "cpt": 1.0,
+            "icd10": 1.0,
+            "decision": 1.0
+          }
+        },
         "appeal": {
           "cases": 7,
           "cases_fully_passed": 7,
@@ -384,6 +474,64 @@
             "details": {}
           }
         ],
+        "intake-hard": [
+          {
+            "id": "hard-pt-advil",
+            "passed": true,
+            "failed_checks": [],
+            "error": null,
+            "details": {}
+          },
+          {
+            "id": "hard-number-words",
+            "passed": true,
+            "failed_checks": [],
+            "error": null,
+            "details": {}
+          },
+          {
+            "id": "hard-since-month",
+            "passed": true,
+            "failed_checks": [],
+            "error": null,
+            "details": {}
+          },
+          {
+            "id": "hard-brand-nsaid",
+            "passed": true,
+            "failed_checks": [],
+            "error": null,
+            "details": {}
+          },
+          {
+            "id": "hard-plain-film",
+            "passed": true,
+            "failed_checks": [],
+            "error": null,
+            "details": {}
+          },
+          {
+            "id": "hard-negation-long",
+            "passed": true,
+            "failed_checks": [],
+            "error": null,
+            "details": {}
+          },
+          {
+            "id": "hard-bladder",
+            "passed": true,
+            "failed_checks": [],
+            "error": null,
+            "details": {}
+          },
+          {
+            "id": "hard-old-mri",
+            "passed": true,
+            "failed_checks": [],
+            "error": null,
+            "details": {}
+          }
+        ],
         "appeal": [
           {
             "id": "approved-no-appeal",
@@ -488,12 +636,12 @@
         ]
       },
       "usage": {
-        "calls": 82,
+        "calls": 98,
         "failed_calls": 0,
-        "average_seconds": 0.56,
-        "input_tokens": 35603,
-        "output_tokens": 4398,
-        "estimated_dollars": 0.013677192000000001,
+        "average_seconds": 0.54,
+        "input_tokens": 31805,
+        "output_tokens": 5255,
+        "estimated_dollars": 0.013314895,
         "error_samples": []
       }
     }

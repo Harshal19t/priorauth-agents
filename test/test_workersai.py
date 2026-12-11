@@ -17,7 +17,7 @@ INTAKE_OK = {
     "prior_imaging": [],
     "red_flags": [],
 }
-CODING_OK = {"cpt": "72148", "icd10": ["M54.50"], "rationale": "lumbar"}
+CODING_OK = {"icd10": ["M54.50"], "rationale": "lumbar"}
 
 
 def referral(notes: str = "Low back pain for 8 weeks. Tried physical therapy.") -> Referral:
@@ -138,10 +138,10 @@ async def test_a_network_failure_fails_closed_instead_of_crashing() -> None:
 
 
 async def test_a_model_that_picks_a_code_outside_our_tables_is_rejected() -> None:
-    wrong = {"cpt": "99999", "icd10": ["M54.50"], "rationale": "made up"}
+    wrong = {"icd10": ["M25.561"], "rationale": "made up"}
     llm = WorkersAiLlm(FakeRunner({"response": wrong}))
     intake = IntakeResult.model_validate(INTAKE_OK)
-    with pytest.raises(StepError, match="unknown CPT"):
+    with pytest.raises(StepError, match="not allowed"):
         await run_coding(llm, intake)
 
 

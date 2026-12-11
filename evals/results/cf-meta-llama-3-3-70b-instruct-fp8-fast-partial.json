@@ -1,0 +1,55 @@
+{
+  "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+  "at": "2026-12-09T23:30:38+00:00",
+  "limit": null,
+  "runs": [
+    {
+      "summaries": {
+        "intake": {
+          "cases": 1,
+          "cases_fully_passed": 0,
+          "overall_pass_rate": 0.0,
+          "component_pass_rate": 0.0,
+          "outcome_pass_rate": 0.0,
+          "per_check": {
+            "duration": 0.0,
+            "treatments": 0.0,
+            "imaging": 0.0,
+            "red_flags": 0.0,
+            "cpt": 0.0,
+            "icd10": 0.0,
+            "decision": 0.0
+          }
+        }
+      },
+      "cases": {
+        "intake": [
+          {
+            "id": "lumbar-clean-approve",
+            "passed": false,
+            "failed_checks": [
+              "duration",
+              "treatments",
+              "imaging",
+              "red_flags",
+              "cpt",
+              "icd10",
+              "decision"
+            ],
+            "error": "coding: invalid output after retry",
+            "details": {}
+          }
+        ]
+      },
+      "usage": {
+        "calls": 3,
+        "failed_calls": 0,
+        "average_seconds": 1.72,
+        "input_tokens": 1320,
+        "output_tokens": 143,
+        "estimated_dollars": 0.000708939,
+        "error_samples": []
+      }
+    }
+  ]
+}
