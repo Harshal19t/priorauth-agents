@@ -9,7 +9,8 @@
   "vars": {
     "LLM_MODE": "workers-ai",
     "AI_MODEL": "@cf/meta/llama-3.1-8b-instruct",
-    "AI_GATEWAY_ID": "priorauth",
+    // "default" is the only gateway id Cloudflare creates by itself on first use.
+    "AI_GATEWAY_ID": "default",
     // Most new cases accepted in one day across all callers; each one costs model calls.
     "DAILY_CASE_CAP": "200"
   },

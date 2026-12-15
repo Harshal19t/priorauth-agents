@@ -23,6 +23,7 @@ from priorauth.api import (
 from priorauth.ratelimit import Limiter
 from priorauth.security import Role, authenticate, tokens_configured
 from priorauth.store import CaseStore
+from priorauth.usage import StatsReader
 
 MAX_BODY_CHARS = 20_000
 WINDOW_SECONDS = 60
@@ -54,6 +55,7 @@ class Deps:
     client_token: str | None
     reviewer_token: str | None
     daily_create_cap: int = DEFAULT_DAILY_CREATE_CAP
+    stats: StatsReader | None = None  # GET /stats; absent means the route answers 404
 
 
 def _json_error(status: int, message: str, **headers: str) -> ApiResult:
@@ -73,6 +75,8 @@ async def _parse(read_text: Callable[[], Awaitable[str]]) -> tuple[object, ApiRe
 def _match(method: str, parts: list[str]) -> tuple[str, set[Role], str, int] | None:
     """Which route is this, who may use it, and which rate bucket does it count against?"""
     both = {Role.CLIENT, Role.REVIEWER}
+    if parts == ["stats"] and method == "GET":
+        return "stats", {Role.REVIEWER}, "other", OTHER_PER_MINUTE
     if parts == ["cases"] and method == "POST":
         return "create", {Role.CLIENT}, "create", CREATE_PER_MINUTE
     if len(parts) == 2 and parts[0] == "cases" and method == "GET":
@@ -109,7 +113,7 @@ async def handle(
     if role not in allowed:
         return _json_error(403, "forbidden")
 
-    if route != "create" and not _CASE_ID.match(parts[1]):
+    if route not in {"create", "stats"} and not _CASE_ID.match(parts[1]):
         return _json_error(404, "case not found")
 
     caller = header("cf-connecting-ip") or "unknown"
@@ -131,6 +135,11 @@ async def handle(
             return _json_error(
                 429, "daily limit reached", **{"retry-after": str(day.retry_after)}
             )
+
+    if route == "stats":
+        if deps.stats is None:
+            return _json_error(404, "not found")
+        return ApiResult(200, await deps.stats.read(deps.daily_create_cap))
 
     if route == "get":
         return await get_case(deps.store, parts[1])

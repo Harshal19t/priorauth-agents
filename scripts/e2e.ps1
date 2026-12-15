@@ -1,14 +1,30 @@
-# End-to-end check against a running `npx wrangler dev` (default http://localhost:8787).
-# Needs .dev.vars (run scripts\make-dev-vars.ps1 once). Run from the project root:
+# End-to-end check of the whole flow over real HTTP.
+#
+# Local (against `npx wrangler dev`, tokens from .dev.vars):
 #   powershell -File scripts\e2e.ps1
-# Note: it creates 15 cases, and creation is rate limited to 10 per minute, so wait a
-# minute between runs. The last step proves the limit works.
-$base = "http://localhost:8787"
-if (-not (Test-Path .dev.vars)) { Write-Host "No .dev.vars. Run scripts\make-dev-vars.ps1 first."; exit 1 }
+# Production (tokens from .prod.vars, written by scripts\set-prod-tokens.ps1):
+#   powershell -File scripts\e2e.ps1 -BaseUrl https://priorauth-agents.<you>.workers.dev -TokensFile .prod.vars
+#
+# Locally it creates 15 cases and proves the rate limit (wait a minute between runs).
+# Against a remote URL it creates 3 cases (about 7 model calls) and skips the rate-limit
+# flood, so it stays cheap and well inside the daily cap.
+param(
+  [string]$BaseUrl = "http://localhost:8787",
+  [string]$TokensFile = ".dev.vars"
+)
+$base = $BaseUrl.TrimEnd("/")
+$remote = $base -notmatch "localhost|127\.0\.0\.1"
+$waitSeconds = if ($remote) { 90 } else { 20 }
+if (-not (Test-Path $TokensFile)) {
+  if ($remote) { Write-Host "No $TokensFile. Run scripts\set-prod-tokens.ps1 first." }
+  else { Write-Host "No $TokensFile. Run scripts\make-dev-vars.ps1 first." }
+  exit 1
+}
 $vars = @{}
-Get-Content .dev.vars | ForEach-Object {
+Get-Content $TokensFile | ForEach-Object {
   if ($_ -match '^\s*([A-Z_]+)\s*=\s*(.+?)\s*$') { $vars[$Matches[1]] = $Matches[2] }
 }
+Write-Host "Target: $base"
 $client = "authorization: Bearer $($vars.CLIENT_TOKEN)"
 $reviewer = "authorization: Bearer $($vars.REVIEWER_TOKEN)"
 $script:failures = 0
@@ -30,7 +46,7 @@ function Expect($name, $actual, $expected) {
   else { Write-Host "  FAIL  $name (got '$actual', wanted '$expected')"; $script:failures++ }
 }
 function Wait-State($id, $want) {
-  for ($i = 0; $i -lt 20; $i++) {
+  for ($i = 0; $i -lt $waitSeconds; $i++) {
     $c = (Call "GET" "/cases/$id" $client $null).Body | ConvertFrom-Json
     if ($c.state -eq $want) { return $c }
     Start-Sleep -Seconds 1
@@ -82,9 +98,21 @@ Write-Host "5. odd ids"
 Expect "sql-looking id" (Call "GET" "/cases/x'%20OR%20'1'='1" $client $null).Code 404
 Expect "unknown case" (Call "GET" "/cases/$('0' * 32)" $client $null).Code 404
 
-Write-Host "6. rate limit: 12 quick creations, at least one must be 429"
-$codes = 1..12 | ForEach-Object { (Call "POST" "/cases" $client "nog.json").Code }
-Expect "limit kicks in" (($codes | Where-Object { $_ -eq 429 }).Count -ge 1) $true
+Write-Host "6. stats (reviewer only)"
+Expect "client cannot read stats" (Call "GET" "/stats" $client $null).Code 403
+$s = Call "GET" "/stats" $reviewer $null
+Expect "reviewer reads stats" $s.Code 200
+$stats = $s.Body | ConvertFrom-Json
+Write-Host "  cases by state: $($stats.cases_by_state | ConvertTo-Json -Compress)"
+Write-Host "  today: $($stats.model_today.calls) model calls, $($stats.model_today.input_tokens) tokens in, est. `$$($stats.model_today.est_cost_usd); cases left today: $($stats.daily_cap_left)"
+
+if ($remote) {
+  Write-Host "7. rate limit: skipped against a remote URL (it would spend 12 model runs)"
+} else {
+  Write-Host "7. rate limit: 12 quick creations, at least one must be 429"
+  $codes = 1..12 | ForEach-Object { (Call "POST" "/cases" $client "nog.json").Code }
+  Expect "limit kicks in" (($codes | Where-Object { $_ -eq 429 }).Count -ge 1) $true
+}
 
 Remove-Item ok.json, strict.json, nog.json, yes.json, bad.json
 if ($script:failures -eq 0) { Write-Host "`nALL CHECKS PASSED" } else { Write-Host "`n$($script:failures) CHECK(S) FAILED"; exit 1 }

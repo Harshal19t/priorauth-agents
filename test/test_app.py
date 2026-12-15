@@ -10,6 +10,7 @@ from priorauth.heuristics import OfflineLlm
 from priorauth.ratelimit import RateLimiter, RateResult
 from priorauth.schemas import Referral
 from priorauth.sqlstore import SqlCaseStore
+from priorauth.usage import StatsReader
 from priorauth.workflow import run_until_approval
 from support import Clock, MigratedDb
 
@@ -36,13 +37,15 @@ def make(
     clock: Clock | None = None, **overrides: Any
 ) -> tuple[Deps, MigratedDb, Recorder]:
     db, rec = MigratedDb(), Recorder()
+    clock = clock or Clock()
     deps = Deps(
         store=SqlCaseStore(db),
         start_workflow=rec.start,
         notify=rec.notify,
-        limiter=RateLimiter(db, clock or Clock()),
+        limiter=RateLimiter(db, clock),
         client_token=CLIENT,
         reviewer_token=REVIEWER,
+        stats=StatsReader(db, clock),
     )
     return (Deps(**{**deps.__dict__, **overrides}) if overrides else deps), db, rec
 
@@ -225,6 +228,30 @@ async def test_a_cap_of_zero_means_no_new_cases() -> None:
 )
 def test_the_configured_cap_is_read_safely(value: object, expected: int) -> None:
     assert parse_cap(value) == expected
+
+
+# --- GET /stats ----------------------------------------------------------------------
+
+async def test_stats_are_for_reviewers_only() -> None:
+    deps, _, _ = make()
+    assert (await call(deps, "GET", "/stats")).status == 401
+    assert (await call(deps, "GET", "/stats", CLIENT)).status == 403
+    result = await call(deps, "GET", "/stats", REVIEWER)
+    assert result.status == 200 and result.body["daily_case_cap"] == 200
+
+
+async def test_stats_count_the_cases_created_through_the_api() -> None:
+    deps, _, _ = make(daily_create_cap=5)
+    for _ in range(2):
+        await call(deps, "POST", "/cases", CLIENT)
+    body = (await call(deps, "GET", "/stats", REVIEWER)).body
+    assert body["cases_by_state"] == {"RECEIVED": 2}
+    assert (body["daily_cap_used"], body["daily_cap_left"]) == (2, 3)
+
+
+async def test_stats_without_a_reader_is_not_found() -> None:
+    deps, _, _ = make(stats=None)
+    assert (await call(deps, "GET", "/stats", REVIEWER)).status == 404
 
 
 # --- hostile input -----------------------------------------------------------------

@@ -23,6 +23,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
+from priorauth import usage
 from priorauth.appealeval import APPEAL_CHECKS, run_appeal_cases, summarize_appeal
 from priorauth.evalrun import CHECKS, run_cases, summarize
 from priorauth.heuristics import OfflineLlm
@@ -30,13 +31,7 @@ from priorauth.injection import INJECTION_CHECKS, run_injection_cases, summarize
 from priorauth.workersai import DEFAULT_MODEL, LlmStats, WorkersAiLlm
 
 # Dollars per million tokens (input, output), from Cloudflare's Workers AI pricing page.
-PRICES = {
-    "@cf/meta/llama-3.1-8b-instruct": (0.282, 0.827),
-    "@cf/meta/llama-3.1-8b-instruct-fp8-fast": (0.045, 0.384),
-    "@cf/meta/llama-3.3-70b-instruct-fp8-fast": (0.293, 2.253),
-    "@cf/google/gemma-4-26b-a4b-it": (0.100, 0.300),
-    "@cf/zai-org/glm-4.7-flash": (0.060, 0.400),
-}
+PRICES = usage.PRICES  # one price table, shared with the live Worker
 
 
 def rest_runner(account: str, token: str, retries: int = 3) -> Any:
