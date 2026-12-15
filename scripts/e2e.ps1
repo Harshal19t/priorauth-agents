@@ -78,7 +78,7 @@ Expect "second approval" (Call "POST" "/cases/$id/decision" $reviewer "yes.json"
 Expect "bad input" (Call "POST" "/cases/$id/decision" $reviewer "bad.json").Code 422
 $final = Wait-State $id "PAYER_APPROVED"
 Expect "payer approved" $final.state "PAYER_APPROVED"
-$final.history | Format-Table event, from, to, actor
+$final.history | Format-Table event, from, to, actor, detail -Wrap
 
 Write-Host "3. strict payer: denial, then a drafted appeal"
 $id2 = ((Call "POST" "/cases" $client "strict.json").Body | ConvertFrom-Json).case_id

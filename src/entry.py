@@ -77,7 +77,13 @@ def _llm(env: Any) -> Llm:
 
         args = to_js(payload, dict_converter=Object.fromEntries)
         options = to_js({"gateway": {"id": gateway}}, dict_converter=Object.fromEntries)
-        return _plain(await env.AI.run(model_name, args, options))
+        try:
+            return _plain(await env.AI.run(model_name, args, options))
+        except Exception as err:  # noqa: BLE001
+            # The gateway adds logging and limits, but it is not essential. If the call
+            # through it fails, log why and call the model directly once.
+            log("gateway_error", gateway=gateway, error=f"{type(err).__name__}: {str(err)[:200]}")
+            return _plain(await env.AI.run(model_name, args))
 
     return WorkersAiLlm(run, model)
 

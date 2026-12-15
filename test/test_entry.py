@@ -114,13 +114,18 @@ class FakeWorkflows:
 class FakeAI:
     """Answers like Workers AI, using the offline model's logic, and records the gateway."""
 
-    def __init__(self) -> None:
-        self.gateways: list[str] = []
+    def __init__(self, gateway_fails: bool = False, always_fails: bool = False) -> None:
+        self.gateways: list[str | None] = []
         self.models: list[str] = []
+        self.gateway_fails, self.always_fails = gateway_fails, always_fails
 
-    async def run(self, model: str, payload: dict[str, Any], options: dict[str, Any]) -> Any:
+    async def run(
+        self, model: str, payload: dict[str, Any], options: dict[str, Any] | None = None
+    ) -> Any:
         self.models.append(model)
-        self.gateways.append(options["gateway"]["id"])
+        self.gateways.append(options["gateway"]["id"] if options else None)
+        if self.always_fails or (self.gateway_fails and options):
+            raise RuntimeError("AiError: 5007: gateway not found")
         user = payload["messages"][1]["content"]
         task = re.match(r"Task: (\w+)\.", user)
         data = re.search(r"<data>\n(.*)\n</data>", user, re.DOTALL)
@@ -304,3 +309,32 @@ async def test_secrets_with_a_trailing_newline_still_work() -> None:
     assert (await request(env, "POST", "/cases", CLIENT, {})).status == 422  # authenticated
     env.CLIENT_TOKEN = "   "
     assert (await request(env, "POST", "/cases", CLIENT, {})).status == 503  # blank = missing
+
+
+PROD_VARS = {"LLM_MODE": "workers-ai", "AI_MODEL": "@cf/meta/llama-3.1-8b-instruct",
+             "AI_GATEWAY_ID": "default"}
+
+
+async def test_if_the_gateway_fails_the_model_is_called_directly(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    ai = FakeAI(gateway_fails=True)
+    env = make_env(AI=ai, **PROD_VARS)
+    case_id = await create(env)
+    result = await run_workflow(env, case_id, FakeStep(on_wait=None))
+    assert result == {"state": "EXPIRED"}  # processed fine, then nobody decided
+    assert ai.gateways == ["default", None, "default", None]  # intake, coding
+    lines = log_lines(capsys)
+    assert sum(line["kind"] == "gateway_error" for line in lines) == 2
+    assert "gateway not found" in json.dumps(lines)
+
+
+async def test_a_failing_model_call_is_explained_in_the_step_log(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    env = make_env(AI=FakeAI(always_fails=True), **PROD_VARS)
+    case_id = await create(env)
+    assert await run_workflow(env, case_id, FakeStep()) == {"state": "FAILED"}
+    (step,) = [line for line in log_lines(capsys) if line["kind"] == "step"]
+    assert step["ok"] is False and step["model_failures"] == 2
+    assert step["model_errors"] and "gateway not found" in step["model_errors"][0]

@@ -101,6 +101,18 @@ class UsageStore:
         )
 
 
+def _error_count(llm: object) -> int:
+    stats = getattr(llm, "stats", None)
+    return len(stats.error_samples) if stats is not None else 0
+
+
+def _new_errors(llm: object, before: int) -> list[str]:
+    """Provider error messages seen during this step (type and first 200 characters).
+    These come from the model service, not from the note, so they are safe to log."""
+    stats = getattr(llm, "stats", None)
+    return list(stats.error_samples[before:]) if stats is not None else []
+
+
 def _counters(llm: object) -> tuple[int, int, int, int, float]:
     stats = getattr(llm, "stats", None)
     if stats is None:  # the offline model makes no paid calls
@@ -123,6 +135,7 @@ async def metered_step(
 ) -> str:
     """Run one step (work returns the case's state afterwards) and account for it."""
     before = _counters(llm)
+    errors_before = _error_count(llm)
     started = time.perf_counter()
     state = "ERROR"
     try:
@@ -146,6 +159,7 @@ async def metered_step(
             input_tokens=tin,
             output_tokens=tout,
             est_cost_usd=None if cost is None else round(cost, 6),
+            model_errors=_new_errors(llm, errors_before),
         )
         if usage is not None and calls:
             try:
