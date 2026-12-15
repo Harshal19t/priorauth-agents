@@ -16,11 +16,11 @@ Live: https://priorauth-agents.harshal1901.workers.dev/health (every other route
 | | |
 |---|---|
 | Runtime | Cloudflare Workers (Python), Workflows for durable steps, D1 (SQLite), Workers AI via AI Gateway |
-| Model | Llama 3.1 8B (chosen over 70B: same accuracy here, about 2.5 times faster, cheaper) |
+| Model | Llama 3.3 70B (fp8-fast). We chose 8B first; Cloudflare had retired it, and the step logs showed why within minutes |
 | Tests | 404 offline tests, including the Cloudflare layer run against fakes |
 | Evals | 34 golden cases: 12 intake, 8 hard paraphrases, 7 appeals, 7 prompt-injection attacks. Both real models: 100%, twice each |
 | Safety | Grounding of every extracted fact, strict schemas, fail closed, two-role auth, rate limits, daily cost cap |
-| Cost | About $0.0004 per case at list price; a 200-case daily cap stays inside the free model allowance |
+| Cost | About $0.0005 per case at list price; a 150-case daily cap stays inside the free model allowance |
 | Deploy | GitHub Actions: tests and evals, D1 migrations, deploy, live check |
 
 ## How it works
@@ -45,6 +45,8 @@ Any step that cannot produce a valid, grounded answer after one retry stops the 
 ## What the real model taught us
 
 The first real-model runs failed: the model reworded the requested service so the code lookup broke, misread "3 weeks" as 13, obeyed an injected duration, and copied the payer's text into appeal letters. **None of the fixes were prompt wording.** Each one either removed something the code already knew from the model's job, or checked its answer independently of it ("model proposes, rules dispose"). The full list, with before and after numbers: [docs/real-model.md](docs/real-model.md).
+
+The first production run failed too: every case stopped at intake. The step log lines (added that day) named the cause straight away: the 8B model id had been retired on Cloudflare's Workers binding, though the REST API used by the evals still answered. Production now runs the 70B model, which had also scored 100%.
 
 ## Try the live API
 

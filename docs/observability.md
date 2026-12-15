@@ -16,7 +16,7 @@ A step line, one per workflow step:
 
 ```json
 {"kind": "step", "case_id": "9f2c...", "step": "process", "state": "AWAITING_APPROVAL", "ok": true,
- "ms": 1830, "model": "@cf/meta/llama-3.1-8b-instruct", "model_calls": 2, "model_failures": 0,
+ "ms": 1830, "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast", "model_calls": 2, "model_failures": 0,
  "input_tokens": 812, "output_tokens": 96, "est_cost_usd": 0.000308}
 ```
 
@@ -53,13 +53,13 @@ If writing a row fails, the case carries on and a `telemetry_error` line is logg
 
 | Layer | Setting | What it stops |
 |---|---|---|
-| Daily cap, all callers together | `DAILY_CASE_CAP` (200) | A runaway day, even with a valid token |
+| Daily cap, all callers together | `DAILY_CASE_CAP` (150 in production) | A runaway day, even with a valid token |
 | Per caller, per minute | 10 creates, 60 other requests | One caller flooding |
 | Request size | 20,000 characters; notes 5,000 | Huge inputs (cost scales with tokens) |
 | Workers AI free allowance | 10,000 neurons a day, per account | On the free plan, calls fail instead of charging |
 | AI Gateway | Rate limiting in the gateway settings | A second ceiling you can change without a deploy |
 
-Measured cost on the 8B model: about 36 neurons and roughly $0.0004 at list price per case. 200 cases a day is about 7,000 neurons, inside the free allowance. Prices live in one table, `usage.PRICES`, shared by the Worker and the eval runner.
+Measured cost on the 70B model: about 46 neurons and roughly $0.0005 at list price per case (the retired 8B model was about 36). 150 cases a day is about 7,000 neurons, inside the free allowance. Prices live in one table, `usage.PRICES`, shared by the Worker and the eval runner.
 
 ## What is not covered
 

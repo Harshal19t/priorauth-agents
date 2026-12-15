@@ -8,11 +8,13 @@
   "ai": { "binding": "AI" },
   "vars": {
     "LLM_MODE": "workers-ai",
-    "AI_MODEL": "@cf/meta/llama-3.1-8b-instruct",
+    // The 8B model we first chose was retired on Cloudflare's side (docs/real-model.md).
+    "AI_MODEL": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
     // "default" is the only gateway id Cloudflare creates by itself on first use.
     "AI_GATEWAY_ID": "default",
     // Most new cases accepted in one day across all callers; each one costs model calls.
-    "DAILY_CASE_CAP": "200"
+    // 150 cases on the 70B model is about 7,000 neurons, inside the free 10,000 a day.
+    "DAILY_CASE_CAP": "150"
   },
   "observability": { "enabled": true },
   "workflows": [

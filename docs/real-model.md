@@ -32,7 +32,9 @@ Two full runs per model over 34 cases: 12 easy and 8 hard intake cases, 7 appeal
 
 Cost is an estimate at list price from token counts. Neurons are drawn from one shared 10,000 a day free allowance. At these rates a case costs well under a tenth of a cent on either model.
 
-**Decision: the 8B model is the default.** It scores the same, answers about 2.5 times faster and costs less. The 70B is not a stronger option on this evidence: it needed the same repairs and made its own formatting mistakes.
+**First decision: the 8B model.** It scored the same, answered about 2.5 times faster and cost less.
+
+**What production showed (15 December): the 70B model is the default now.** The first production run failed every case at intake with zero tokens. The new step log lines named the cause at once: `AiError 5028: @cf/meta/infire-llama-3.1-8b-instruct was deprecated on 2026-05-30`. Through the Worker's AI binding the 8B id is served by a retired backend; through the REST API the evals use, it still answered. So the measurement was real, but it was taken on a different path from production. Production now runs `llama-3.3-70b-instruct-fp8-fast`, the other model that scored 100% twice. Its higher cost per case (about 46 neurons against 36) is why the daily cap went from 200 to 150. `llama-3.1-8b-instruct-fp8` is the 8B id still in Cloudflare's catalog; it has not been measured here.
 
 ### What it took to get from 0% to 100%
 The first real runs failed, and none of the fixes were prompt wording. Each one removed something the code already knew or could check from the model's job:
@@ -52,3 +54,4 @@ The first real runs failed, and none of the fixes were prompt wording. Each one 
 - The sets are small. 100% means no failures on the cases we thought to write, not that the system is solved.
 - Extraction is decided by the rules: a model answer is used only where the rules agree. The model's own work is in coding and the appeal letters. A model that finds facts the vocabulary does not know would need a different design (the model quotes the supporting words and the code checks they appear in the note).
 - A prompt and schema that pass on one model can fail on another (the 70B scored 0% on the same code the 8B passed). Measure every model before switching.
+- Measure through the path production uses. The evals call the REST API; the Worker calls the AI binding, and only the binding had retired the 8B id. A daily smoke case through production (`scripts/e2e.ps1 -BaseUrl ...`) would catch this kind of change.

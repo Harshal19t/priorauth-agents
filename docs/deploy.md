@@ -33,7 +33,7 @@ Finally add a repository **variable** (not a secret) `PROD_URL` = `https://prior
 
 ## What limits the cost
 
-See [observability.md](observability.md#cost-ceilings-outermost-first) for the full table. In short: a shared daily cap of 200 new cases (`DAILY_CASE_CAP`), 10 creates per minute per caller, a 20,000-character request limit, and the account's free 10,000 neurons a day. Change the cap by editing `wrangler.prod.jsonc` and pushing. It resets at 00:00 UTC.
+See [observability.md](observability.md#cost-ceilings-outermost-first) for the full table. In short: a shared daily cap of 150 new cases (`DAILY_CASE_CAP`), 10 creates per minute per caller, a 20,000-character request limit, and the account's free 10,000 neurons a day. Change the cap by editing `wrangler.prod.jsonc` and pushing. It resets at 00:00 UTC.
 
 ## Watching it
 

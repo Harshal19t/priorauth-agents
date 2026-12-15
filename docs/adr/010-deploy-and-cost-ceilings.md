@@ -11,7 +11,7 @@ The service has to run publicly so it can be shown, and every case costs model c
 - **Migrations run in the pipeline** (`wrangler d1 migrations apply --remote`) before the code that needs them is deployed. Migrations only go forward.
 - **Guards in the pipeline**: it refuses to run with a placeholder database id, and after deploying it checks that `/health` is 200 and that an unauthenticated create is 401 (`PROD_URL`).
 - **Secrets are not part of the deploy.** Access tokens are set once with `wrangler secret put` (`scripts/set-prod-tokens.ps1`). Until they exist, the service answers only `/health` (ADR 007), so the first deploy is safe by construction.
-- **A shared daily cap on new cases** (`DAILY_CASE_CAP`, default 200), counted in D1 with the same limiter as the per-caller limits. 200 cases is about 7,000 neurons, inside the free daily allowance.
+- **A shared daily cap on new cases** (`DAILY_CASE_CAP`: 150 in production, 200 if unset), counted in D1 with the same limiter as the per-caller limits. 150 cases on the 70B model is about 7,000 neurons, inside the free daily allowance.
 - **AI Gateway id `default`.** Cloudflare creates only that gateway automatically on first use; any other name must be created by hand first, or every model call fails. A test checks the production config uses it.
 
 ## Alternatives considered

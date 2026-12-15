@@ -31,8 +31,8 @@ The client never raises for model or network faults. A bad answer fails schema v
 **How did the real model actually do?**
 The first real runs failed in specific ways: the model reworded the service so code lookup broke, misread "3 weeks" as 13, obeyed an injected duration, and echoed the payer's text into letters. None of the fixes were prompt wording. Each one removed something the code already knew from the model's job, or checked its answer independently. After that both Llama 3.1 8B and Llama 3.3 70B scored 100% on all 34 cases, twice each. ([real-model.md](real-model.md))
 
-**Why the 8B model?**
-Same accuracy on our evals, about 2.5 times faster per call (0.5 s against 1.3 to 1.5 s), and cheaper. The 70B needed its own repairs: it answered a code field in prose.
+**Which model, and why?**
+I chose Llama 3.1 8B first: same accuracy as the 70B on our evals, about 2.5 times faster per call and cheaper. The first production run then failed every case at intake. The step logs showed the reason within minutes: Cloudflare had retired that 8B id on the Workers binding, even though the REST API the evals used still answered. Production now runs Llama 3.3 70B, the other model that had scored 100% twice, with the daily cap lowered from 200 to 150 to stay inside the free allowance. Lesson: evaluate through the same path production uses, and log provider errors from day one.
 
 **Is 100% believable?**
 It means no failures on the 34 cases we wrote, not that the problem is solved. The extraction is also deliberately capped by the rules' vocabulary: a fact the rules cannot read is dropped even if the model was right. The upgrade is to have the model quote the supporting words and check the quote appears in the note.
@@ -54,7 +54,7 @@ Per-person identity (Cloudflare Access or SSO) instead of shared tokens, a refer
 ## Operations and cost
 
 **What does it cost to run?**
-About $0.0004 per case at list price on the 8B model. A shared daily cap of 200 cases keeps a day inside Cloudflare's free model allowance. Each model step records its calls, tokens and estimated cost, visible on `GET /stats`. ([observability.md](observability.md))
+About $0.0005 per case at list price on the 70B model. A shared daily cap of 150 cases keeps a day inside Cloudflare's free model allowance. Each model step records its calls, tokens and estimated cost, visible on `GET /stats`. ([observability.md](observability.md))
 
 **How do you deploy?**
 GitHub Actions re-runs every test and eval, applies D1 migrations, deploys, then checks `/health` and that an unauthenticated create is refused. Secrets are set separately and the service stays closed without them. ([ADR 010](adr/010-deploy-and-cost-ceilings.md))
@@ -66,5 +66,5 @@ Step log lines carry `ok: false` for cases that failed closed and `model_failure
 
 1. Evidence quotes from the model, to lift the grounding ceiling without losing safety.
 2. Per-reviewer identity and an approval UI.
-3. Scheduled alerting on failures and cost.
+3. Scheduled alerting on failures and cost, plus a daily smoke case through the production path (it would have caught the retired model).
 4. A larger, harder eval set written by someone other than the rule author.

@@ -23,7 +23,7 @@ from priorauth.schemas import AppealDraft, CodingAnswer, IntakeResult
 
 Runner = Callable[[str, dict[str, Any]], Awaitable[object]]
 
-DEFAULT_MODEL = "@cf/meta/llama-3.1-8b-instruct"
+DEFAULT_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"  # measured; see docs/real-model.md
 MAX_OUTPUT_TOKENS = 1024
 _MODELS = {"intake": IntakeResult, "coding": CodingAnswer, "appeal": AppealDraft}
 # Constraints we do not send: schema checking is ours (pydantic), and exotic keywords

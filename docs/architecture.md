@@ -13,7 +13,7 @@ flowchart LR
       W[Worker<br/>auth, roles, rate limits,<br/>daily cap, validation]
       WF[[Workflow<br/>one instance per case]]
       DB[(D1<br/>cases, events,<br/>rate_limits, model_usage)]
-      AI[Workers AI<br/>Llama 3.1 8B<br/>via AI Gateway]
+      AI[Workers AI<br/>Llama 3.3 70B<br/>via AI Gateway]
       LOGS[(Workers Logs<br/>JSON lines)]
     end
 

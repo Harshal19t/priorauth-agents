@@ -311,7 +311,7 @@ async def test_secrets_with_a_trailing_newline_still_work() -> None:
     assert (await request(env, "POST", "/cases", CLIENT, {})).status == 503  # blank = missing
 
 
-PROD_VARS = {"LLM_MODE": "workers-ai", "AI_MODEL": "@cf/meta/llama-3.1-8b-instruct",
+PROD_VARS = {"LLM_MODE": "workers-ai", "AI_MODEL": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
              "AI_GATEWAY_ID": "default"}
 
 

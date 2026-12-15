@@ -28,7 +28,7 @@ from priorauth.sqlstore import Db
 # Workers AI list prices, USD per million tokens (input, output), December 2026.
 # Estimates only: the free plan's daily allowance means most use costs nothing.
 PRICES: dict[str, tuple[float, float]] = {
-    "@cf/meta/llama-3.1-8b-instruct": (0.282, 0.827),
+    "@cf/meta/llama-3.1-8b-instruct": (0.282, 0.827),  # retired on the Workers binding
     "@cf/meta/llama-3.1-8b-instruct-fp8-fast": (0.045, 0.384),
     "@cf/meta/llama-3.3-70b-instruct-fp8-fast": (0.293, 2.253),
     "@cf/google/gemma-4-26b-a4b-it": (0.100, 0.300),
